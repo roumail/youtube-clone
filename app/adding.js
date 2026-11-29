@@ -1,9 +1,9 @@
 // Adding videos: files picked on the device (stored: importVideo) or in Google
-// Drive (streamed: addStreamed), one or several, and a picked Drive folder's
+// Drive (streamed: addFromShelf), one or several, and a picked Drive folder's
 // videos to choose from.
 import { CONTAINER_EXT } from './local-scheme.js';
 import { listFolder, FOLDER } from './drive.js';
-import { addStreamed } from './library.js';
+import { addFromShelf } from './shelf.js';
 import { state, $, update, refreshLibrary } from './state.js';
 import { startJob, endJob, onJobProgress } from './jobs.js';
 
@@ -41,7 +41,7 @@ async function importSeveral(items, sourceOf, add) {
 // listed to choose from: new ones ticked, titles already there greyed out.
 export async function addFromDrive(docs, sourceOf) {
   const folders = docs.filter((d) => d.mimeType === FOLDER);
-  if (!folders.length) return importItems(docs, sourceOf, addStreamed);
+  if (!folders.length) return importItems(docs, sourceOf, addFromShelf);
   const found = docs.filter((d) => d.mimeType !== FOLDER);
   const job = startJob(`Looking in "${folders[0].name}"…`);
   for (const folder of folders) {
@@ -125,7 +125,7 @@ export async function onChooseAdd() {
     Object.assign(job, { progress: i / chosen.length, message: `Adding ${i + 1} of ${chosen.length}: ${name}…` });
     update();
     try {
-      await addStreamed(sourceOf(doc));
+      await addFromShelf(sourceOf(doc));
       added += 1;
     } catch (e) {
       failed.push(`${name} (${e.message})`); // also a title already there under another file name
@@ -138,7 +138,7 @@ export async function onChooseAdd() {
 }
 
 // Picked files (stored: importVideo) or files in Google Drive (streamed:
-// addStreamed); sourceOf(item) gives its byte source.
+// addFromShelf); sourceOf(item) gives its byte source.
 export async function importItems(items, sourceOf, add) {
   if (items.length > 1) return importSeveral(items, sourceOf, add);
   const job = startJob('Adding video…');

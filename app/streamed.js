@@ -1,6 +1,7 @@
 // Streamed videos in this device's catalogue: what was picked in Google Drive,
 // kept as { offlineUri: 'drive:<file id>', file: { id, name, size },
-// appMetadata: { title, poster } }. Nothing of the video itself is stored.
+// appMetadata: { title, poster, source }, folder } (folder: its series on the
+// shelf, or null; shelf.js). Nothing of the video itself is stored.
 const DB = 'kids-catalogue';
 const STORE = 'streamed';
 

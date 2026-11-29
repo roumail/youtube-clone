@@ -367,10 +367,26 @@ export async function slowPlayer(page) {
 // signed-in account to a local file. By default sign-in succeeds and the Picker
 // picks nothing (closed). Call before the app loads.
 // files: { name: path } shared with the account; folders: { 'A' or 'A/B': [file names] },
-// shared folders and what is in them ('A/B' is folder B inside A).
-export async function fakeGoogle(page, files, folders = {}) {
+// folders on the shelf and what is in them ('A/B' is folder B inside A). The
+// shelf, "Kids Library", is the top folder the account sees (with ownsShelf,
+// a folder in the account's own My Drive); files in no folder sit directly in it.
+export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false } = {}) {
   const shared = Object.entries(files).map(([name, file], i) => ({ id: `drive-file-${i}`, name, file }));
   const folderList = Object.keys(folders).map((p, i) => ({ id: `drive-folder-${i}`, path: p, name: p.split('/').pop() }));
+  const myDrive = { id: 'drive-my-drive', name: 'My Drive' };
+  const shelf = { id: 'drive-shelf', name: 'Kids Library', ...(ownsShelf ? { parents: [myDrive.id] } : {}) };
+  const folderId = (path) => folderList.find((f) => f.path === path)?.id ?? shelf.id; // '' is the shelf
+  const parentOf = new Map(shared.map((f) => [f.id, shelf.id])); // file id -> folder id
+  for (const [path, names] of Object.entries(folders)) {
+    for (const n of names) parentOf.set(shared.find((f) => f.name === n).id, folderId(path));
+  }
+  // What Drive says of a folder (?fields=…): the shelf, My Drive ('root'), or a folder on the shelf.
+  const folderInfo = (id) => {
+    if (id === shelf.id) return shelf;
+    if (id === 'root' || id === myDrive.id) return myDrive;
+    const f = folderList.find((x) => x.id === id);
+    return f && { id: f.id, name: f.name, parents: [folderId(f.path.split('/').slice(0, -1).join('/'))] };
+  };
   const denied = new Set();
   const deleted = new Set(); // Drive no longer finds them (404)
   const trashed = new Set(); // in Drive's trash: still readable, marked trashed
@@ -455,10 +471,8 @@ export async function fakeGoogle(page, files, folders = {}) {
     if (dropped.has(folder.name)) return route.abort('connectionreset');
     if (denied.has(folder.name)) return route.fulfill({ status: 404, json: { error: { code: 404, message: 'File not found.' } } });
     const children = [
-      ...folders[folder.path].map((n) => {
-        const entry = shared.find((f) => f.name === n);
-        return { id: entry.id, name: n, size: String(statSync(entry.file).size), mimeType: 'application/octet-stream' };
-      }),
+      ...shared.filter((f) => parentOf.get(f.id) === folder.id)
+        .map((f) => ({ id: f.id, name: f.name, size: String(statSync(f.file).size), mimeType: 'application/octet-stream' })),
       ...folderList.filter((f) => f.path === `${folder.path}/${f.name}`)
         .map(({ id, name }) => ({ id, name, mimeType: 'application/vnd.google-apps.folder' })),
     ];
@@ -469,9 +483,12 @@ export async function fakeGoogle(page, files, folders = {}) {
   await context.route('https://www.googleapis.com/drive/v3/files/*', async (route) => {
     const request = route.request();
     if (request.method() !== 'GET') otherThanReads += 1;
-    const entry = shared.find(({ id }) => new URL(request.url()).pathname.endsWith(`/${id}`));
+    const id = new URL(request.url()).pathname.split('/').pop();
+    const entry = shared.find((f) => f.id === id);
     const signedIn = (await request.headerValue('authorization')) === `Bearer ${token}`;
     pickedForThisProject ||= (await page.evaluate(() => window.__fakeGoogle.appId)) === projectNumber;
+    const folder = !entry && signedIn && folderInfo(id);
+    if (folder) return dropped.has(folder.name) ? route.abort('connectionreset') : route.fulfill({ json: folder });
     if (entry && deleted.has(entry.name)) {
       return route.fulfill({ status: 404, json: { error: { code: 404, message: `File not found: ${entry.id}.` } } });
     }
@@ -481,7 +498,7 @@ export async function fakeGoogle(page, files, folders = {}) {
     if (dropped.has(entry.name)) return route.abort('connectionreset');
     // Metadata (?fields=…) rather than the file's bytes.
     if (new URL(request.url()).searchParams.has('fields')) {
-      return route.fulfill({ json: { trashed: trashed.has(entry.name) } });
+      return route.fulfill({ json: { id: entry.id, name: entry.name, parents: [parentOf.get(entry.id)], trashed: trashed.has(entry.name) } });
     }
     await held.get(entry.name);
     const data = readFileSync(entry.file);
@@ -501,6 +518,9 @@ export async function fakeGoogle(page, files, folders = {}) {
     deny: (name) => denied.add(name),
     delete: (name) => deleted.add(name),
     trash: (name) => trashed.add(name),
+    // In Drive: rename a file, or move it into a folder on the shelf ('' is the shelf itself).
+    rename: (name, newName) => { shared.find((f) => f.name === name).name = newName; },
+    move: (name, path) => parentOf.set(shared.find((f) => f.name === name).id, folderId(path)),
     // Reads of this file wait until the returned release() is called.
     holdReads: (name) => {
       let release;

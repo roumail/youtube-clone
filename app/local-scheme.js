@@ -17,7 +17,7 @@ const parse = (uri) => /^local:\/\/([^/]+)\/(.*)$/.exec(uri); // [, host, part n
 
 // ---------- single-file container (.kidsvideo) ----------
 // A .kidsvideo (format 2, tools/kidsvideo) is an uncompressed tar of
-// kidsvideo.json ({"format":2,"title":…}, always first), "<Title>.mpd",
+// kidsvideo.json ({"format":2,"title":…,"source":…}, always first), "<Title>.mpd",
 // video.mp4, audio.mp4 and poster.jpg. It is read through a byte source,
 // { name, size, read(start, end) }: only the 512-byte headers and
 // kidsvideo.json are read up front; each part is read later, as Shaka asks.
@@ -42,7 +42,11 @@ async function header(source, offset) {
   return { name: new TextDecoder().decode(h.subarray(0, h.indexOf(0))), size, data, next: data + Math.ceil(size / 512) * 512 };
 }
 
-/** Format and title, from kidsvideo.json alone. Returns { title, next }, `next` being where the parts start. */
+/**
+ * Format, title and original (source: its fingerprint, in files from newer
+ * tools), from kidsvideo.json alone. Returns { title, source, next }, `next`
+ * being where the parts start.
+ */
 export async function readHead(source) {
   const h = await header(source, 0);
   if (!h) throw new Error(`${source.name} isn't a readable ${CONTAINER_EXT} file`);
@@ -50,7 +54,7 @@ export async function readHead(source) {
     ? JSON.parse(new TextDecoder().decode(await source.read(h.data, h.data + h.size)))
     : {};
   if (meta.format !== 2) throw new Error(`${source.name} was made by an older version of the tools: prepare it again`);
-  return { title: meta.title, next: h.next };
+  return { title: meta.title, source: meta.source, next: h.next };
 }
 
 /** The parts after kidsvideo.json, each { name, size, read(start, end) }. */

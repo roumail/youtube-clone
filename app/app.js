@@ -5,11 +5,11 @@
 // (jobs.js) have their own modules.
 import { installLocalScheme, pickedSource } from './local-scheme.js';
 import {
-  initDrive, pickFromDrive, signedIn, signInEnds, driveSource, whenSignedIn, goneFromDrive,
+  initDrive, pickFromDrive, signedIn, signInEnds, driveSource, whenSignedIn,
 } from './drive.js';
 import * as unlock from './unlock.js';
 import { importVideo, streamUri } from './library.js';
-import { hideStreamed } from './streamed.js';
+import { followShelf } from './shelf.js';
 import {
   playerState, initPlayer, openVideo, closeVideo, requestPlay, cancelPlay, allowPlay, pause,
   timeUp, seekTo, seekBy, playOn,
@@ -480,16 +480,11 @@ async function streamFrom(entry, signing) {
 }
 
 // After each Google sign-in, and when Drive can't find a streamed video:
-// streamed videos whose file is gone from Google Drive (deleted, or in its
-// trash) are hidden, as Hide does. A downloaded one stays: it plays without
-// Drive. If the open video is one of them, the player closes and the library
-// says why, instead of an error.
+// streamed videos follow Google Drive (shelf.js): renamed, moved, or hidden
+// when gone from it. If the open video is gone, the player closes and the
+// library says why, instead of an error.
 async function hideGoneFromDrive() {
-  const streamed = state.library.filter(streamsNow);
-  const gone = await goneFromDrive(streamed.map((c) => c.file.id));
-  const hidden = streamed.filter((c) => gone.has(c.file.id));
-  for (const c of hidden) await hideStreamed(c.offlineUri);
-  await refreshLibrary();
+  const hidden = await followShelf();
   const open = hidden.find((c) => state.route.name === 'player' && c.offlineUri === state.route.videoId);
   if (open) {
     closeVideo();

@@ -88,22 +88,20 @@ export function driveSource({ id, name, size }) {
 }
 
 /**
- * Which of these Drive files are gone: deleted (Drive no longer finds it) or in
- * Drive's trash. A file Drive can't answer for (no connection, any other
- * error) counts as still there. Returns a Set of ids. Needs a sign-in.
+ * What Drive says of a file or folder now ('root': this account's My Drive):
+ * { id, name, parents, trashed }; { gone: true } when Drive no longer finds
+ * it; { unknown: true } when Drive can't answer (no connection, any other
+ * error). Needs a sign-in.
  */
-export async function goneFromDrive(ids) {
-  const gone = await Promise.all(ids.map(async (id) => {
-    try {
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=trashed&supportsAllDrives=true`,
-        { headers: { Authorization: `Bearer ${token.value}` } });
-      if (res.status === 404) return true;
-      return res.ok && (await res.json()).trashed === true;
-    } catch {
-      return false;
-    }
-  }));
-  return new Set(ids.filter((id, i) => gone[i]));
+export async function driveInfo(id) {
+  try {
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,name,parents,trashed&supportsAllDrives=true`,
+      { headers: { Authorization: `Bearer ${token.value}` } });
+    if (res.status === 404) return { gone: true };
+    return res.ok ? await res.json() : { unknown: true };
+  } catch {
+    return { unknown: true };
+  }
 }
 
 /**
