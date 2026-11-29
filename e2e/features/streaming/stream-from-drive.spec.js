@@ -7,7 +7,11 @@
 // Google's sign-in lasts about an hour and renewing it needs a tap (Safari only
 // opens Google's window from one). It is renewed on the tap that opens a
 // streamed video, so play then starts straight after Face ID; it is kept
-// across reopening the app until it runs out. When play itself needs a new
+// while the app stays open (a reload keeps it) until it runs out. Closing the
+// app ends it, and so does "Sign out of Google" in settings, which also tells
+// Google to end it (still forgotten on the device when Google can't be
+// reached). A sign-in kept by an earlier version (localStorage
+// 'kids-google-sign-in-readonly') is forgotten. When play itself needs a new
 // sign-in (it ran out), Face ID is followed by a tap on "Continue", which
 // opens Google's window (unlock.spec.js). Once the device account has
 // approved the app, renewing asks nothing: Google's window opens and closes.
@@ -49,7 +53,7 @@ async function playSigningIn(page) {
   await expectPlaying(page);
 }
 
-// Reopen the app, and wait until Google is loaded again.
+// Reload the app, and wait until Google is loaded again.
 async function reopen(page) {
   await page.reload();
   await expect(page.getByTestId('add-from-drive-button')).toBeVisible();
@@ -139,9 +143,9 @@ test.describe('Feature: Streamed videos', () => {
     });
   });
 
-  test('Scenario: reopening the app within the hour does not ask to sign in again', async ({ page, setUp }) => {
+  test('Scenario: reloading the app within the hour does not ask to sign in again', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
-    await test.step('Given "tiny" is streamed, and the app was reopened since', async () => {
+    await test.step('Given "tiny" is streamed, and the app was reloaded since', async () => {
       await goto(page, '#/library');
       await streamFromDrive(page, google, 'tiny.kidsvideo');
       await reopen(page);
@@ -308,6 +312,99 @@ test.describe('Feature: Streamed videos', () => {
     await test.step('Then it does not play, and says the sign-in was closed', async () => {
       await expect(playerState(page)).toHaveAttribute('data-state', 'error');
       await expect(page.getByTestId('player-error')).toHaveText('the Google sign-in was closed');
+    });
+  });
+
+  test.fixme('Scenario: closing the app and opening it again asks to sign in again on the tap that opens a streamed video', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared());
+    let again;
+    let googleAgain;
+    await test.step('Given "tiny" is streamed, and the app was closed and opened again within the hour', async () => {
+      await goto(page, '#/library');
+      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      again = await page.context().newPage();
+      googleAgain = await fakeGoogle(again, shared());
+      await page.close();
+      await goto(again, '#/library');
+    });
+    await test.step('When I open it', async () => {
+      await openVideo(again, 'tiny');
+    });
+    await test.step('Then Google\'s sign-in was shown on that tap, and it plays after Face ID', async () => {
+      expect(await googleAgain.signIns()).toBe(1);
+      await startPlaying(again);
+    });
+  });
+
+  test.fixme('Scenario: a Google sign-in kept by an earlier version is forgotten', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared());
+    let again;
+    let googleAgain;
+    await test.step('Given "tiny" is streamed, and an earlier version kept a sign-in that has not run out', async () => {
+      await goto(page, '#/library');
+      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await page.evaluate(() => localStorage.setItem('kids-google-sign-in-readonly',
+        JSON.stringify({ value: 'fake-token', expiresAt: Date.now() + 30 * 60 * 1000 })));
+    });
+    await test.step('When the app is closed and opened again, and I open "tiny"', async () => {
+      again = await page.context().newPage();
+      googleAgain = await fakeGoogle(again, shared());
+      await page.close();
+      await goto(again, '#/library');
+      await openVideo(again, 'tiny');
+    });
+    await test.step('Then Google\'s sign-in was shown on that tap, and the earlier sign-in is gone', async () => {
+      expect(await googleAgain.signIns()).toBe(1);
+      expect(await again.evaluate(() => localStorage.getItem('kids-google-sign-in-readonly'))).toBeNull();
+    });
+  });
+
+  test.fixme('Scenario: "Sign out of Google" in settings ends the sign-in; the next streamed video asks again', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given settings shows no "Sign out of Google" before any sign-in', async () => {
+      await goto(page, '#/library');
+      await page.getByTestId('settings-button').click();
+      await expect(page.getByTestId('screen-settings')).toHaveAttribute('data-state', 'unlocked');
+      await expect(page.getByTestId('sign-out-google-button')).toBeHidden();
+    });
+    await test.step('And "tiny" is streamed', async () => {
+      await goto(page, '#/library');
+      await streamFromDrive(page, google, 'tiny.kidsvideo');
+    });
+    await test.step('When I open settings (Face ID passes) and tap "Sign out of Google"', async () => {
+      await page.getByTestId('settings-button').click();
+      await expect(page.getByTestId('screen-settings')).toHaveAttribute('data-state', 'unlocked');
+      await page.getByTestId('sign-out-google-button').click();
+    });
+    await test.step('Then Google was told to end the sign-in, and the button is gone', async () => {
+      expect(await google.signOuts()).toBe(1);
+      await expect(page.getByTestId('sign-out-google-button')).toBeHidden();
+    });
+    await test.step('And opening "tiny" shows Google\'s sign-in again on that tap', async () => {
+      await goto(page, '#/library');
+      await openVideo(page, 'tiny');
+      expect(await google.signIns()).toBe(2);
+    });
+  });
+
+  test.fixme('Scenario: "Sign out of Google" without a connection still forgets the sign-in on this device', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given "tiny" is streamed, settings is open, and the connection is lost', async () => {
+      await goto(page, '#/library');
+      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await page.getByTestId('settings-button').click();
+      await expect(page.getByTestId('screen-settings')).toHaveAttribute('data-state', 'unlocked');
+      await page.context().setOffline(true);
+    });
+    await test.step('When I tap "Sign out of Google"', async () => {
+      await page.getByTestId('sign-out-google-button').click();
+    });
+    await test.step('Then the button is gone, and after a reload with the connection back, opening "tiny" asks to sign in', async () => {
+      await expect(page.getByTestId('sign-out-google-button')).toBeHidden();
+      await page.context().setOffline(false);
+      await reopen(page);
+      await openVideo(page, 'tiny');
+      expect(await google.signIns()).toBe(2);
     });
   });
 
