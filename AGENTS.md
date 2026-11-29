@@ -106,6 +106,20 @@ Out of scope unless the owner asks for it:
   tags yourself. When a PR is user-visible, say in it whether it's a
   major (incompatible, e.g. videos must be re-added), minor (new feature) or
   patch (fixes only) change.
+- **Before any `tools/release.sh` (no exceptions, also when the owner hands
+  you the release):** on the Mac, from up-to-date `main`, run these local
+  checks and report their output. Don't release if one fails; fix it first
+  (also when it's the check that is out of date).
+  1. **A real video, in the version about to be released:**
+     `python3 -m http.server 8765 --bind 127.0.0.1 --directory app`, then
+     `node tools/real-episode-check.mjs "<Kids Library>/<a prepared video>.kidsvideo" http://localhost:8765/`.
+     It must end with `RESULT: OK`. (Without the URL it checks the live site,
+     which still runs the previous release.)
+  2. **If the release changes `tools/kidsvideo/` or `tools/run_prepare.sh`:**
+     `tools/run_prepare.sh --no-tmux --dry-run <a folder already prepared>`
+     must prepare nothing.
+  3. **If it changes streamed videos or Google Drive:** CI only fakes Google.
+     Say so, and after the deploy ask the owner to try it on the iPad.
 
 ## Useful commands
 - Prepare videos, any computer: `docker build -t kids-prepare .`, then
