@@ -3,4 +3,5 @@
 !tools/kidsvideo/go.mod
 !tools/kidsvideo/main.go
 !tools/kidsvideo/prepare.go
+!tools/kidsvideo/shelf.go
 !tools/get-packager.sh

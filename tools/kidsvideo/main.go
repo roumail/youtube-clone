@@ -1,5 +1,5 @@
 // kidsvideo: the .kidsvideo container, the only format the app adds. Format 2
-// is an uncompressed ustar archive of kidsvideo.json ({"format":2,"title":…},
+// is an uncompressed ustar archive of kidsvideo.json ({"format":2,"title":…,"source":…},
 // always first), "<Title>.mpd", poster.jpg, audio.mp4 and video.mp4; the app
 // reads the parts straight out of it (app/local-scheme.js) and refuses files
 // made by older tools, which have no kidsvideo.json.
@@ -30,9 +30,12 @@ const (
 	format = 2
 )
 
+// Source: the original's fingerprint (shelf.go), set by prepare; empty in
+// files packed by hand or made before it.
 type metadata struct {
 	Format int    `json:"format"`
 	Title  string `json:"title"`
+	Source string `json:"source,omitempty"`
 }
 
 var parts = []string{"poster.jpg", "audio.mp4", "video.mp4"}
@@ -74,7 +77,10 @@ func runWith(args []string, stdout, stderr io.Writer, tools toolset) int {
 // NUL must fit.
 const maxTitle = 95
 
-func pack(dir string) (string, error) {
+func pack(dir string) (string, error) { return packWith(dir, "") }
+
+// packWith: pack, naming the original (source) in kidsvideo.json.
+func packWith(dir, source string) (string, error) {
 	dir = filepath.Clean(dir)
 	title := filepath.Base(dir)
 	names := append([]string{title + ".mpd"}, parts...)
@@ -88,20 +94,20 @@ func pack(dir string) (string, error) {
 	}
 	out := filepath.Join(filepath.Dir(dir), title+ext)
 	tmp := out + ".partial"
-	if err := writeArchive(tmp, dir, title, names); err != nil {
+	if err := writeArchive(tmp, dir, metadata{Format: format, Title: title, Source: source}, names); err != nil {
 		os.Remove(tmp)
 		return "", err
 	}
 	return "packed: " + out, os.Rename(tmp, out)
 }
 
-func writeArchive(path, dir, title string, names []string) error {
+func writeArchive(path, dir string, m metadata, names []string) error {
 	f, err := os.Create(path)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	body, err := json.Marshal(metadata{Format: format, Title: title})
+	body, err := json.Marshal(m)
 	if err != nil {
 		return err
 	}

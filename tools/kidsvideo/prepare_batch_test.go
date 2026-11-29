@@ -25,7 +25,7 @@ func newBatch(t *testing.T, sources ...string) batch {
 	for _, name := range sources {
 		path := filepath.Join(in, name)
 		os.MkdirAll(filepath.Dir(path), 0o755)
-		os.WriteFile(path, []byte("source video"), 0o644)
+		os.WriteFile(path, []byte("source video "+name), 0o644) // each its own original
 	}
 	return batch{setup: s, in: in}
 }

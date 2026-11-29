@@ -209,8 +209,11 @@ Kids Library/
     setting) keep playing: there's no need to prepare them again;
   - writes one `<Title>.kidsvideo` file, all or nothing (`kidsvideo verify
     <file>` checks a file the way the app reads it).
-- **Skips** videos already prepared in the destination, so re-running a batch
-  is safe.
+- **Skips** videos already prepared, so re-running a batch is safe: each
+  `.kidsvideo` names its original in `kidsvideo.json` (a fingerprint), so a
+  file renamed or moved into a folder on the shelf since is still found
+  ("already prepared, now at: …"). Files made before the fingerprint are
+  found by their title, anywhere on the shelf.
 - Keeps going if one video fails, and prints a summary at the end
   (exit code is non-zero if anything failed).
 
