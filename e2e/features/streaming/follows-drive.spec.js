@@ -7,7 +7,8 @@
 // in My Drive). A video directly in the shelf is a video of its own, whatever
 // its name: names don't make streamed series. In a series, "SxxEyy" in a name
 // orders the episodes; the rest are listed A–Z after them, and a name starting
-// with "<Series> - " is listed without it. Stored videos have no folder and
+// with "<Series> - " is listed without it. Its tile counts "episodes" when all
+// are numbered, else "videos" (series.spec.js). Stored videos have no folder and
 // keep their own title and the name rule in series.spec.js.
 // Renames and moves are picked up after each Google sign-in, in the same pass
 // as videos gone from Drive (gone-from-drive.spec.js): nothing changes at
@@ -89,8 +90,8 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
       google.move('tiny.kidsvideo', 'Show');
       await signInThroughVideo(page, 'medium');
     });
-    await test.step('Then "Show" has 2 episodes, and "tiny" is no longer a tile of its own', async () => {
-      await expect(series(page, 'Show')).toContainText('2 episodes');
+    await test.step('Then "Show" has 2 videos, and "tiny" is no longer a tile of its own', async () => {
+      await expect(series(page, 'Show')).toContainText('2 videos');
       await expect(item(page, 'tiny')).toHaveCount(0);
     });
     await test.step('And in "Show", "tiny" is listed after the numbered episode', async () => {
@@ -105,7 +106,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     await test.step('Given "Show" with "First" and "tiny" is streamed, and "medium" too, and an hour has passed', async () => {
       await goto(page, '#/library');
       await streamFromDrive(page, google, 'Show - S01E01 - First.kidsvideo', 'tiny.kidsvideo', 'medium.kidsvideo');
-      await expect(series(page, 'Show')).toContainText('2 episodes');
+      await expect(series(page, 'Show')).toContainText('2 videos');
       await page.clock.fastForward('01:00:00');
     });
     await test.step('When "tiny" is moved out of "Show", into the shelf, and I open "medium" (signing in)', async () => {
@@ -220,7 +221,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     await test.step('Given "tiny", in the folder "Show", and "medium" are streamed, and an hour has passed', async () => {
       await goto(page, '#/library');
       await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
-      await expect(series(page, 'Show')).toContainText('1 episode');
+      await expect(series(page, 'Show')).toContainText('1 video');
       await page.clock.fastForward('01:00:00');
     });
     await test.step('When "tiny" is renamed in Google Drive but the connection drops for "Show", and I open "medium" (signing in)', async () => {
