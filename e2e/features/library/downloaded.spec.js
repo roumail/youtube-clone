@@ -20,6 +20,9 @@ const shared = () => ({
   'Show - S01E02 - Second.kidsvideo': fixtureContainer('Show - S01E02 - Second'),
 });
 
+// The episodes of "Show" are in its folder on the shelf (follows-drive.spec.js).
+const folders = { Show: ['Show - S01E01 - First.kidsvideo', 'Show - S01E02 - Second.kidsvideo'] };
+
 // Waits for this add's own row (rows are listed oldest first).
 async function streamFromDrive(page, google, ...names) {
   const rows = page.getByTestId('import-status');
@@ -36,7 +39,7 @@ const series = (page) => page.getByTestId('series-item').filter({ hasText: 'Show
 
 test.describe('Feature: What is downloaded, at a glance', () => {
   test('Scenario: a downloaded video carries a "Downloaded" badge; others do not', async ({ page, setUp, seedLibrary }) => {
-    const google = await fakeGoogle(page, shared());
+    const google = await fakeGoogle(page, shared(), folders);
     await test.step('Given "Second" is stored, and "tiny" and "medium" are streamed', async () => {
       await goto(page, '#/library');
       await seedLibrary('Second');
@@ -52,7 +55,7 @@ test.describe('Feature: What is downloaded, at a glance', () => {
   });
 
   test('Scenario: a series tile says how many of its episodes are downloaded', async ({ page, setUp }) => {
-    const google = await fakeGoogle(page, shared());
+    const google = await fakeGoogle(page, shared(), folders);
     await test.step('Given the 2 episodes of "Show" are streamed', async () => {
       await goto(page, '#/library');
       await streamFromDrive(page, google, 'Show - S01E01 - First.kidsvideo', 'Show - S01E02 - Second.kidsvideo');
@@ -71,7 +74,7 @@ test.describe('Feature: What is downloaded, at a glance', () => {
   });
 
   test('Scenario: the "Downloaded" toggle keeps only what plays with no connection', async ({ page, setUp, seedLibrary }) => {
-    const google = await fakeGoogle(page, shared());
+    const google = await fakeGoogle(page, shared(), folders);
     await test.step('Given "Second" is stored, "tiny" and "medium" are streamed, and "medium" is downloaded', async () => {
       await goto(page, '#/library');
       await seedLibrary('Second');
@@ -96,7 +99,7 @@ test.describe('Feature: What is downloaded, at a glance', () => {
   });
 
   test('Scenario: with nothing downloaded, the "Downloaded" toggle says so', async ({ page, setUp }) => {
-    const google = await fakeGoogle(page, shared());
+    const google = await fakeGoogle(page, shared(), folders);
     await test.step('Given only "tiny" is streamed', async () => {
       await goto(page, '#/library');
       await streamFromDrive(page, google, 'tiny.kidsvideo');
@@ -111,7 +114,7 @@ test.describe('Feature: What is downloaded, at a glance', () => {
   });
 
   test('Scenario: with no connection, streamed videos that would not play are dimmed and do not open', async ({ page, setUp, seedLibrary }) => {
-    const google = await fakeGoogle(page, shared());
+    const google = await fakeGoogle(page, shared(), folders);
     await test.step('Given "Second" is stored, and "tiny" and the series "Show" are streamed', async () => {
       await goto(page, '#/library');
       await seedLibrary('Second');

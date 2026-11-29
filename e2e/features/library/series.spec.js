@@ -4,6 +4,9 @@
 // ("Music - Song"), once at least two videos share it; they are listed A–Z
 // after the numbered episodes. An episode played alone never starts the next
 // one; a playlist does (playlist.spec.js).
+// These name rules group stored videos. Streamed videos are grouped by their
+// folder in Google Drive instead (follows-drive.spec.js); the episodes are
+// listed the same way.
 import { test, expect, goto, startPlaying, expectNotPlaying } from '../../support.js';
 
 const EPISODES = ['Show - S01E10 - Tenth', 'Show - S01E01 - First', 'Show - S01E02 - Second'];

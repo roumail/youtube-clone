@@ -42,6 +42,13 @@ Each video in a catalogue is either:
   the device account sees nothing but the shelf. The button appears once the site is
   deployed with a Google project's values: see
   [Setting up Google Drive](docs/google-drive-setup.md).
+- **Organising the shelf** is done in Google Drive (or Finder), not in the app.
+  A streamed video's title is its file name, and each folder directly in the
+  shelf is a series (`Kids Library/Bluey/…` → "Bluey", subfolders included);
+  a video directly in the shelf is a video of its own. Rename or move a file
+  and every device follows at its next Google sign-in. `SxxEyy` in a name
+  orders a series' episodes. Share the whole shelf folder with the device
+  account: what is inside it is shared too.
 - **Playing a streamed video** needs the internet and a Google sign-in. Google
   gives a web app like this one (no server of its own) a sign-in that lasts
   about an hour, and renewing it needs a tap. So it is renewed on the tap that
