@@ -20,7 +20,7 @@
 // files listed in `folders` are in those folders under the shelf, the others
 // directly in it. Not @ipad, for the same reason as add-from-drive.spec.js.
 import {
-  test, expect, goto, fixtureContainer, fakeGoogle, tapContinue, signInDue, downloadVideos,
+  test, expect, goto, fixtureContainer, fakeGoogle, tapContinue, signInDue, downloadVideos, playerState,
 } from '../../support.js';
 
 const shared = () => ({
@@ -46,7 +46,7 @@ async function streamFromDrive(page, google, ...names) {
 // changes), then goes back to the library.
 async function signInThroughVideo(page, title) {
   await item(page, title).tap();
-  await expect(page.getByTestId('screen-player')).toBeVisible();
+  await expect(playerState(page)).toHaveAttribute('data-state', 'paused');
   await page.getByTestId('screen-player').getByTestId('back-button').click();
 }
 
@@ -54,7 +54,7 @@ const item = (page, title) => page.getByTestId('library-item').filter({ hasText:
 const series = (page, name) => page.getByTestId('series-item').filter({ hasText: name });
 
 test.describe('Feature: Streamed videos follow Google Drive', () => {
-  test.fixme('Scenario: a video renamed in Google Drive takes its new name at the next sign-in', async ({ page, setUp }) => {
+  test('Scenario: a video renamed in Google Drive takes its new name at the next sign-in', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" and "medium" are streamed, and an hour has passed', async () => {
@@ -76,7 +76,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
   });
 
-  test.fixme('Scenario: a video moved into a folder joins that series at the next sign-in', async ({ page, setUp }) => {
+  test('Scenario: a video moved into a folder joins that series at the next sign-in', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, shared(), { Show: ['Show - S01E01 - First.kidsvideo'] });
     await test.step('Given "Show" (1 episode) and "tiny" and "medium" are streamed, and an hour has passed', async () => {
@@ -99,7 +99,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
   });
 
-  test.fixme('Scenario: a video moved out of its folder, back into the shelf, is a video of its own again', async ({ page, setUp }) => {
+  test('Scenario: a video moved out of its folder, back into the shelf, is a video of its own again', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, shared(), { Show: ['Show - S01E01 - First.kidsvideo', 'tiny.kidsvideo'] });
     await test.step('Given "Show" with "First" and "tiny" is streamed, and "medium" too, and an hour has passed', async () => {
@@ -118,7 +118,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
   });
 
-  test.fixme('Scenario: videos directly in the shelf are videos of their own, whatever their names', async ({ page, setUp }) => {
+  test('Scenario: videos directly in the shelf are videos of their own, whatever their names', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
     await test.step('When "Show - S01E01 - First" and "Show - S01E02 - Second", both directly in the shelf, are streamed', async () => {
       await goto(page, '#/library');
@@ -130,10 +130,10 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
   });
 
-  test.fixme('Scenario: in a series, a name starting with the series name is listed without it', async ({ page, setUp }) => {
+  test('Scenario: in a series, a name starting with the series name is listed without it', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, {
       ...shared(),
-      'Show - Bonus.kidsvideo': fixtureContainer('tiny'),
+      'Show - Bonus.kidsvideo': fixtureContainer('Show - Bonus'),
     }, { Show: ['Show - S01E02 - Second.kidsvideo', 'Show - Bonus.kidsvideo'] });
     await test.step('When "Show - S01E02 - Second" and "Show - Bonus", in the folder "Show", are streamed', async () => {
       await goto(page, '#/library');
@@ -145,7 +145,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
   });
 
-  test.fixme('Scenario: another file of the same video is refused, even under another name', async ({ page, setUp }) => {
+  test('Scenario: another file of the same video is refused, even under another name', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, {
       ...shared(),
       'tiny (copy).kidsvideo': fixtureContainer('tiny'),
@@ -163,7 +163,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
   });
 
-  test.fixme('Scenario: a downloaded video takes its new name too, and stays downloaded', async ({ page, setUp }) => {
+  test('Scenario: a downloaded video takes its new name too, and stays downloaded', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" and "medium" are streamed and "medium" is downloaded, and an hour has passed', async () => {
@@ -183,7 +183,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
   });
 
-  test.fixme('Scenario: when Google Drive can\'t be reached for a video, it keeps its name and place', async ({ page, setUp }) => {
+  test('Scenario: when Google Drive can\'t be reached for a video, it keeps its name and place', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" and "medium" are streamed, and an hour has passed', async () => {
@@ -198,6 +198,39 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
     await test.step('Then the library still lists "medium" and "tiny"', async () => {
       await expect(page.getByTestId('library-item')).toHaveText([/medium/, /tiny/]);
+    });
+  });
+
+  test('Scenario: for an account that owns the shelf, the shelf is its folder in My Drive', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared(), { Show: ['Show - S01E01 - First.kidsvideo'] }, { ownsShelf: true });
+    await test.step('When "tiny", directly in the shelf, and "First", in its folder "Show", are streamed', async () => {
+      await goto(page, '#/library');
+      await streamFromDrive(page, google, 'tiny.kidsvideo', 'Show - S01E01 - First.kidsvideo');
+    });
+    await test.step('Then "tiny" is a video of its own and "Show" is a series; there is no series "Kids Library"', async () => {
+      await expect(item(page, 'tiny')).toHaveCount(1);
+      await expect(series(page, 'Show')).toContainText('1 episode');
+      await expect(series(page, 'Kids Library')).toHaveCount(0);
+    });
+  });
+
+  test('Scenario: when Google Drive can\'t be reached for a video\'s folder, the video keeps its name and place', async ({ page, setUp }) => {
+    await page.clock.install();
+    const google = await fakeGoogle(page, shared(), { Show: ['tiny.kidsvideo'] });
+    await test.step('Given "tiny", in the folder "Show", and "medium" are streamed, and an hour has passed', async () => {
+      await goto(page, '#/library');
+      await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
+      await expect(series(page, 'Show')).toContainText('1 episode');
+      await page.clock.fastForward('01:00:00');
+    });
+    await test.step('When "tiny" is renamed in Google Drive but the connection drops for "Show", and I open "medium" (signing in)', async () => {
+      google.rename('tiny.kidsvideo', 'Tiny Adventures.kidsvideo');
+      google.dropConnection('Show');
+      await signInThroughVideo(page, 'medium');
+    });
+    await test.step('Then "Show" still has "tiny"', async () => {
+      await series(page, 'Show').click();
+      await expect(page.getByTestId('episode-item')).toHaveText([/tiny/]);
     });
   });
 });
