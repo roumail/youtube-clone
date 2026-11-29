@@ -26,8 +26,14 @@ make_raw() { # name seconds
     -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=$2" \
     -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709" \
     -c:v libx264 -profile:v main -g 60 -keyint_min 60 -sc_threshold 0 \
-    -c:a aac -b:a 96k -ac 2 -shortest \
+    -c:a aac -b:a 96k -ac 2 -shortest -metadata title="$1" \
     "$RAW/$1.mp4"
+}
+
+# A copy of "tiny" that is its own original (its title tag differs), as kidsvideo
+# prepare tells originals apart by their bytes (tools/kidsvideo/shelf.go).
+copy_of_tiny() { # name
+  "$FFMPEG" -hide_banner -loglevel error -y -i "$RAW/tiny.mp4" -map 0 -c copy -metadata title="$1" "$RAW/$1.mp4"
 }
 
 # Episode-like source, mirroring a real web download: 1080p H.264 High,
@@ -79,35 +85,35 @@ done
 # from copies of "tiny" named like real episodes, out of order on purpose.
 # "Show - S01E03" has no episode title.
 for ep in "Show - S01E10 - Tenth" "Show - S01E02 - Second" "Show - S01E01 - First" "Show - S01E03"; do
-  cp "$RAW/tiny.mp4" "$RAW/$ep.mp4"
+  copy_of_tiny "$ep"
   prepare "$RAW/$ep.mp4" "$OUT" >/dev/null
 done
 
 # For search: the episode name "Second" again, in another series and as a
 # standalone video, from copies of "tiny".
 for name in "Garden - S02E01 - Second" "Second"; do
-  cp "$RAW/tiny.mp4" "$RAW/$name.mp4"
+  copy_of_tiny "$name"
   prepare "$RAW/$name.mp4" "$OUT" >/dev/null
 done
 
 # Grouped by the name before " - " (no season and episode), from copies of
 # "tiny": two "Music" videos, one more "Show" video, and a name used once.
 for name in "Music - Ludovico Einaudi - Tiny Desk" "Music - Coke Studio - Piya Ghar Aaya" "Show - Bonus" "Lone - Thing"; do
-  cp "$RAW/tiny.mp4" "$RAW/$name.mp4"
+  copy_of_tiny "$name"
   prepare "$RAW/$name.mp4" "$OUT" >/dev/null
 done
 
 # A standalone video named exactly like the series "Show", from a copy of "tiny".
-cp "$RAW/tiny.mp4" "$RAW/Show.mp4"
+copy_of_tiny "Show"
 prepare "$RAW/Show.mp4" "$OUT" >/dev/null
 
 # A title with letters beyond ASCII (UTF-8 in the container), from a copy of "tiny".
-cp "$RAW/tiny.mp4" "$RAW/Petit Ours Brun - Le café de Noël.mp4"
+copy_of_tiny "Petit Ours Brun - Le café de Noël"
 prepare "$RAW/Petit Ours Brun - Le café de Noël.mp4" "$OUT" >/dev/null
 
 # The longest title kidsvideo pack accepts (95 bytes), from a copy of "tiny".
 LONG_TITLE="The Longest Title Allowed - A Tale About Many Long Words That Keeps Going Until It Finally Ends"
-cp "$RAW/tiny.mp4" "$RAW/$LONG_TITLE.mp4"
+copy_of_tiny "$LONG_TITLE"
 prepare "$RAW/$LONG_TITLE.mp4" "$OUT" >/dev/null
 
 # Unpack every container into a same-named folder: tests that seed the library

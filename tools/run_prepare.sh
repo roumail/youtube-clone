@@ -17,15 +17,16 @@
 # --title: title for a single input file. Otherwise the file name is tidied:
 #          "Frozen.2.2019.1080p.BluRay.x264-GRP" -> "Frozen 2 2019".
 #          With --series it's the episode title.
-# --series: these are episodes of NAME. Each file name must contain its season
-#          and episode (S01E03 / s1e3 / 1x03). Titles become
-#          "NAME - S01E03 - Episode title", filed under DEST/NAME/.
+# --series: these are episodes of NAME, filed under DEST/NAME/. A file name
+#          with its season and episode (S01E03 / s1e3 / 1x03) becomes
+#          "NAME - S01E03 - Episode title"; any other, "NAME - Title".
 # --dry-run: say, per video, what would be copied or re-encoded; write nothing.
 # --tmux:  run the job detached in a tmux session (survives closing the
 #          terminal); prints how to watch it. Needs tmux (brew install tmux).
 #          RUN_PREPARE_TMUX=1 in .env makes it the default; --no-tmux overrides.
 #
-# Already-prepared videos are skipped; a failure doesn't stop the batch.
+# Already-prepared videos are skipped, even if renamed or moved on the shelf
+# since; a failure doesn't stop the batch.
 set -uo pipefail
 
 # Resolve symlinks (e.g. ~/bin/run_prepare -> repo/tools/run_prepare.sh) so the

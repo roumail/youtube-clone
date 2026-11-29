@@ -242,8 +242,9 @@ func (w *progressLine) Write(b []byte) (int, error) {
 }
 
 // prepare writes dest/<title>.kidsvideo from input, saying what it does line by
-// line. skipped: the title was already there.
-func prepare(t toolset, input, dest, title string, dryRun bool, say func(string)) (skipped bool, err error) {
+// line. skipped: the title was already there, or this original is already on
+// the shelf (renamed or moved since, maybe), which then also knows the new file.
+func prepare(t toolset, input, dest, title string, dryRun bool, say func(string), on *shelf) (skipped bool, err error) {
 	if info, err := os.Stat(input); err != nil || !info.Mode().IsRegular() {
 		return false, fmt.Errorf("no such file: %s", input)
 	}
@@ -255,10 +256,22 @@ func prepare(t toolset, input, dest, title string, dryRun bool, say func(string)
 		say("already prepared: " + title)
 		return true, nil
 	}
-	return false, prepareNew(t, input, dest, title, out, dryRun, say)
+	source, err := fingerprint(input)
+	if err != nil {
+		return false, fmt.Errorf("can't read %s: %v", input, err)
+	}
+	if at, ok := on.find(source, title); ok {
+		say("already prepared, now at: " + at)
+		return true, nil
+	}
+	if err := prepareNew(t, input, dest, title, out, source, dryRun, say); err != nil || dryRun {
+		return false, err
+	}
+	on.add(out, metadata{Format: format, Title: title, Source: source})
+	return false, nil
 }
 
-func prepareNew(t toolset, input, dest, title, out string, dryRun bool, say func(string)) error {
+func prepareNew(t toolset, input, dest, title, out, source string, dryRun bool, say func(string)) error {
 	raw, err := t.r.output(t.ffprobe, "-v", "error", "-show_entries",
 		"stream=index,codec_type,codec_name,height,channels,bit_rate:stream_tags=language:format=duration", "-of", "json", input)
 	if err != nil {
@@ -328,7 +341,7 @@ func prepareNew(t toolset, input, dest, title, out string, dryRun bool, say func
 		"-vf", "scale="+posterWidth+":-2", "-q:v", "4", filepath.Join(parts, "poster.jpg")); err != nil {
 		return fmt.Errorf("poster failed: %v", err)
 	}
-	if _, err := pack(parts); err != nil {
+	if _, err := packWith(parts, source); err != nil {
 		return err
 	}
 	// Into dest in one step: copy next to the final name, then rename (the work
@@ -592,6 +605,7 @@ func runPrepare(args []string, stdout, stderr io.Writer, t toolset) int {
 
 	say := func(line string) { fmt.Fprintln(stdout, line) }
 	indented := func(line string) { say("   " + line) }
+	on := readShelf(library)
 	done, skipped := 0, 0
 	for _, file := range files {
 		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
@@ -612,7 +626,7 @@ func runPrepare(args []string, stdout, stderr io.Writer, t toolset) int {
 		if name != long {
 			indented("title shortened to fit (max 95 bytes): " + long)
 		}
-		wasThere, err := prepare(t, file, dir, name, *dryRun, indented)
+		wasThere, err := prepare(t, file, dir, name, *dryRun, indented, on)
 		switch {
 		case err != nil:
 			fmt.Fprintln(stderr, "   "+err.Error())
