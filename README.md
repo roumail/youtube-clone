@@ -18,7 +18,7 @@ Each video in a catalogue is either:
 - **stored:** added with "Add video" (from Files, e.g. after AirDrop). A copy
   is kept on the device; it plays offline and uses the device's space.
 
-- **Live app:** https://www.rohailtaimour.com/youtube-clone/
+- **Live app:** https://kids.rohailtaimour.com/
 - **What it does:** the behaviour specs in `e2e/features/` are the source of truth.
 - **Working on it:** `AGENTS.md`. **Preparing videos:** `tools/README.md`.
 - **How it is built, and the one-time Google Drive setup:** [`docs/`](docs/README.md).

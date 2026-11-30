@@ -38,7 +38,7 @@ Out of scope unless the owner asks for it:
   `playwright-report` artifact (trace, screenshots, video).
 - Merging does **not** deploy. Only a release published by the owner
   (`tools/release.sh`) deploys `app/` to GitHub Pages
-  (https://www.rohailtaimour.com/youtube-clone/); the site runs exactly the
+  (https://kids.rohailtaimour.com/); the site runs exactly the
   latest release.
 
 ## Safety rules (learned the hard way)
