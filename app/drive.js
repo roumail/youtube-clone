@@ -8,10 +8,12 @@ import { requireContainerName } from './local-scheme.js';
 const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 export const FOLDER = 'application/vnd.google-apps.folder';
 let config;
-// The sign-in, { value, expiresAt }, kept across reopening the app until it
-// runs out. (Named after the scope: a sign-in for an earlier scope is not reused.)
+// The sign-in, { value, expiresAt }, kept while the app stays open (a reload
+// keeps it) until it runs out; closing the app ends it. (Named after the scope:
+// a sign-in for an earlier scope is not reused.)
 const KEPT = 'kids-google-sign-in-readonly';
-let token = JSON.parse(localStorage.getItem(KEPT));
+localStorage.removeItem(KEPT); // earlier versions kept it across closing the app
+let token = JSON.parse(sessionStorage.getItem(KEPT));
 let pending = null; // a sign-in in progress
 let afterSignIn = async () => {};
 
@@ -53,13 +55,25 @@ export function signIn() {
       prompt: '', // once the account has approved the app, Google asks nothing
       callback: (response) => {
         token = { value: response.access_token, expiresAt: Date.now() + (response.expires_in - 60) * 1000 };
-        localStorage.setItem(KEPT, JSON.stringify(token));
+        sessionStorage.setItem(KEPT, JSON.stringify(token));
         resolve();
       },
       error_callback: () => reject(new Error('the Google sign-in was closed')),
     }).requestAccessToken();
   }).then(() => afterSignIn()).finally(() => { pending = null; });
   return pending;
+}
+
+/**
+ * "Sign out of Google": forgets the sign-in on this device and asks Google to
+ * end it (without waiting: forgotten here even when Google can't be reached).
+ * Only while signed in.
+ */
+export function signOut() {
+  const { value } = token;
+  token = null;
+  sessionStorage.removeItem(KEPT);
+  google.accounts.oauth2.revoke(value, () => {});
 }
 
 // A Drive API request with the current sign-in (waiting for one in progress).

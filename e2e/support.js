@@ -230,7 +230,7 @@ export async function goto(page, route) {
 // A Google sign-in is due (none yet, or it ran out): adding from Drive,
 // downloading or playing a streamed video then needs "Continue" after Face ID.
 export const signInDue = (page) => page.evaluate(() => {
-  const kept = JSON.parse(localStorage.getItem('kids-google-sign-in-readonly'));
+  const kept = JSON.parse(sessionStorage.getItem('kids-google-sign-in-readonly'));
   return !kept || Date.now() >= kept.expiresAt;
 });
 
@@ -393,6 +393,7 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
   const dropped = new Set();
   const served = new Map();
   let otherThanReads = 0;
+  let signOuts = 0; // requests to end a sign-in (Google's revoke)
   let pickedForThisProject = false; // Google remembers it across reloads
   const held = new Map(); // file name -> a promise its reads wait for
   const token = 'fake-token';
@@ -408,17 +409,29 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
     contentType: 'text/javascript',
     body: `(${(accessToken) => {
       window.google = window.google ?? {};
-      window.google.accounts = { oauth2: { initTokenClient: ({ callback, error_callback: failed }) => ({
-        requestAccessToken: () => {
-          const fake = window.__fakeGoogle;
-          fake.signIns += 1;
-          Promise.resolve().then(() => (fake.signIn === 'accept'
-            ? callback({ access_token: accessToken, expires_in: 3599, scope: 'https://www.googleapis.com/auth/drive.file' })
-            : failed?.({ type: 'popup_closed' })));
+      window.google.accounts = { oauth2: {
+        // As Google's: asks Google to end the sign-in; done gets the outcome.
+        revoke: (value, done) => {
+          fetch('https://oauth2.googleapis.com/revoke', {
+            method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `token=${value}`,
+          }).then(() => done({ successful: true }), () => done({ successful: false, error: 'network' }));
         },
-      }) } };
+        initTokenClient: ({ callback, error_callback: failed }) => ({
+          requestAccessToken: () => {
+            const fake = window.__fakeGoogle;
+            fake.signIns += 1;
+            Promise.resolve().then(() => (fake.signIn === 'accept'
+              ? callback({ access_token: accessToken, expires_in: 3599, scope: 'https://www.googleapis.com/auth/drive.file' })
+              : failed?.({ type: 'popup_closed' })));
+          },
+        }),
+      } };
     }})(${JSON.stringify(token)})`,
   }));
+  await context.route('https://oauth2.googleapis.com/revoke', (route) => {
+    signOuts += 1;
+    return route.fulfill({ status: 200, json: {}, headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
   await context.route('https://apis.google.com/js/api.js', (route) => route.fulfill({
     contentType: 'text/javascript',
     body: `(${(docs, topFolders) => {
@@ -529,6 +542,8 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
     },
     dropConnection: (name) => dropped.add(name),
     signIns: () => page.evaluate(() => window.__fakeGoogle.signIns),
+    // How often Google was asked to end a sign-in ("Sign out of Google").
+    signOuts: () => signOuts,
     requestsOtherThanReads: () => otherThanReads,
     bytesRead: (name) => (name ? served.get(name) ?? 0 : [...served.values()].reduce((a, b) => a + b, 0)),
   };

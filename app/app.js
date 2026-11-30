@@ -5,7 +5,7 @@
 // (jobs.js) have their own modules.
 import { installLocalScheme, pickedSource } from './local-scheme.js';
 import {
-  initDrive, pickFromDrive, signedIn, signInEnds, driveSource, whenSignedIn,
+  initDrive, pickFromDrive, signedIn, signInEnds, driveSource, whenSignedIn, signOut,
 } from './drive.js';
 import * as unlock from './unlock.js';
 import { importVideo, streamUri } from './library.js';
@@ -174,6 +174,7 @@ function render(s) {
   // Settings
   show('screen-settings', s.route.name === 'settings');
   $('screen-settings').dataset.state = s.settingsUnlocked ? 'unlocked' : 'locked';
+  show('sign-out-google-button', s.settingsUnlocked && signedIn());
   const downloads = s.settingsUnlocked ? s.library.filter((c) => c.download) : [];
   show('downloads-heading', downloads.length > 0);
   document.querySelector('[data-role="settings-list"]').replaceChildren(...downloads.map(downloadRow));
@@ -598,6 +599,7 @@ async function boot() {
     importItems(files, pickedSource, importVideo);
   });
   $('add-from-drive-button').addEventListener('click', () => askUnlock('drive'));
+  $('sign-out-google-button').addEventListener('click', () => { signOut(); update(); });
   $('play-button').addEventListener('click', () => onPlayRequested(true));
   $('pause-button').addEventListener('click', onPause);
   $('timer-button').addEventListener('click', onTimerTapped);
