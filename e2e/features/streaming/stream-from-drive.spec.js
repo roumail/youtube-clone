@@ -401,6 +401,7 @@ test.describe('Feature: Streamed videos', () => {
     await test.step('Then the button is gone, and after a reload with the connection back, opening "tiny" asks to sign in', async () => {
       await expect(page.getByTestId('sign-out-google-button')).toBeHidden();
       await page.context().setOffline(false);
+      await goto(page, '#/library');
       await reopen(page);
       await openVideo(page, 'tiny');
       expect(await google.signIns()).toBe(1);
