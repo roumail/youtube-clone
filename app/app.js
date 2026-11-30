@@ -39,6 +39,8 @@ function parseRoute(hash) {
 
 // ---------- render ----------
 
+let driveReady = false; // Google Drive is set up (google.json) and Google's scripts loaded
+
 const PROMPT_TITLES = {
   unavailable: "This device can't use Kids Library", setup: 'Set up Face ID / Touch ID',
   unlock: 'Unlock with Face ID', continue: 'Face ID passed',
@@ -174,7 +176,12 @@ function render(s) {
   // Settings
   show('screen-settings', s.route.name === 'settings');
   $('screen-settings').dataset.state = s.settingsUnlocked ? 'unlocked' : 'locked';
-  show('sign-out-google-button', s.settingsUnlocked && signedIn());
+  // The Google line, when Google Drive is set up: until when the sign-in lasts.
+  show('google-status', s.settingsUnlocked && driveReady);
+  $('google-status').textContent = signedIn()
+    ? `Signed in to Google until ${new Date(signInEnds()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+    : 'Not signed in to Google';
+  show('sign-out-google-button', s.settingsUnlocked && driveReady && signedIn());
   const downloads = s.settingsUnlocked ? s.library.filter((c) => c.download) : [];
   show('downloads-heading', downloads.length > 0);
   document.querySelector('[data-role="settings-list"]').replaceChildren(...downloads.map(downloadRow));
@@ -648,7 +655,11 @@ async function boot() {
   onRouteChange();
   $('app').dataset.ready = 'true';
   showVersion();
-  initDrive().then((ready) => { $('add-from-drive-button').hidden = !ready; });
+  initDrive().then((ready) => {
+    $('add-from-drive-button').hidden = !ready;
+    driveReady = ready;
+    update();
+  });
   whenSignedIn(hideGoneFromDrive);
 }
 

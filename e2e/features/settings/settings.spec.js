@@ -65,7 +65,7 @@ test.describe('Feature: Settings', () => {
     });
   });
 
-  test.fixme('Scenario: without Google Drive set up, settings says nothing about Google', async ({ page, setUp }) => {
+  test('Scenario: without Google Drive set up, settings says nothing about Google', async ({ page, setUp }) => {
     await test.step('Given the app has no Google Drive set up', async () => {
       await goto(page, '#/library');
     });
