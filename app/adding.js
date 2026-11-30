@@ -112,13 +112,35 @@ export function onChooseCancel() {
   update();
 }
 
-// Add the ticked videos, one after another, in one row.
+// What couldn't be added, in order: those that failed for the same reason
+// (e.g. no access) named together after it, once; any other with its message.
+function notAdded(failed) {
+  const sentences = [];
+  const byReason = new Map(); // reason -> names
+  for (const { name, error } of failed) {
+    if (!error.reason) {
+      sentences.push(() => `Couldn't add: ${name} (${error.message}).`);
+      continue;
+    }
+    if (!byReason.has(error.reason)) {
+      const names = [];
+      byReason.set(error.reason, names);
+      sentences.push(() => `Couldn't add ${names.length} video${names.length === 1 ? '' : 's'}, ${error.reason}: ${names.join(', ')}.`);
+    }
+    byReason.get(error.reason).push(name);
+  }
+  return sentences.map((s) => s());
+}
+
+// Add the ticked videos, one after another, in one row. Stops at the first
+// that fails because the sign-in ran out or the connection was lost.
 export async function onChooseAdd() {
   const { items, sourceOf, from } = state.choosing;
   state.choosing = null;
   const chosen = items.filter((i) => i.ticked);
   const skipped = items.filter((i) => i.inLibrary).length;
   let added = 0;
+  let stopped = null;
   const failed = [];
   const job = startJob('Adding…');
   for (const [i, { doc, name }] of chosen.entries()) {
@@ -128,12 +150,20 @@ export async function onChooseAdd() {
       await addFromShelf(sourceOf(doc));
       added += 1;
     } catch (e) {
-      failed.push(`${name} (${e.message})`); // also a title already there under another file name
+      if (e.stopsAdding) {
+        stopped = e;
+        break;
+      }
+      failed.push({ name, error: e }); // also a title already there under another file name
     }
     await refreshLibrary();
   }
   const summary = `Added ${added} of ${chosen.length} videos${from}${skipped ? ` (${skipped} already in the library)` : ''}.`;
-  if (failed.length) endJob(job, 'error', `${summary} Couldn't add: ${failed.join('; ')}.`);
+  const problems = [
+    ...notAdded(failed),
+    ...(stopped ? [`Stopped: ${stopped.message}. Add the folder again to add the rest.`] : []),
+  ];
+  if (problems.length) endJob(job, 'error', [summary, ...problems].join(' '));
   else endJob(job, 'done', summary);
 }
 

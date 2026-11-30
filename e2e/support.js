@@ -394,6 +394,7 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
   const served = new Map();
   let otherThanReads = 0;
   let signOuts = 0; // requests to end a sign-in (Google's revoke)
+  const ranOut = new Set(); // sign-ins Google no longer accepts (401)
   let pickedForThisProject = false; // Google remembers it across reloads
   const held = new Map(); // file name -> a promise its reads wait for
   const token = 'fake-token';
@@ -421,7 +422,7 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
             const fake = window.__fakeGoogle;
             fake.signIns += 1;
             Promise.resolve().then(() => (fake.signIn === 'accept'
-              ? callback({ access_token: accessToken, expires_in: 3599, scope: 'https://www.googleapis.com/auth/drive.file' })
+              ? callback({ access_token: `${accessToken}-${crypto.randomUUID()}`, expires_in: 3599, scope: 'https://www.googleapis.com/auth/drive.file' })
               : failed?.({ type: 'popup_closed' })));
           },
         }),
@@ -498,7 +499,9 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
     if (request.method() !== 'GET') otherThanReads += 1;
     const id = new URL(request.url()).pathname.split('/').pop();
     const entry = shared.find((f) => f.id === id);
-    const signedIn = (await request.headerValue('authorization')) === `Bearer ${token}`;
+    const auth = (await request.headerValue('authorization')) ?? '';
+    if (ranOut.has(auth)) return route.fulfill({ status: 401, json: { error: { code: 401, message: 'Invalid Credentials' } } });
+    const signedIn = auth.startsWith(`Bearer ${token}-`); // each sign-in gets its own token
     pickedForThisProject ||= (await page.evaluate(() => window.__fakeGoogle.appId)) === projectNumber;
     const folder = !entry && signedIn && folderInfo(id);
     if (folder) return dropped.has(folder.name) ? route.abort('connectionreset') : route.fulfill({ json: folder });
@@ -542,6 +545,10 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
     },
     dropConnection: (name) => dropped.add(name),
     signIns: () => page.evaluate(() => window.__fakeGoogle.signIns),
+    // The current sign-in runs out at Google: Drive answers 401 to it (a new sign-in works).
+    signInRunsOut: async () => {
+      ranOut.add(`Bearer ${await page.evaluate(() => JSON.parse(sessionStorage.getItem('kids-google-sign-in-readonly')).value)}`);
+    },
     // How often Google was asked to end a sign-in ("Sign out of Google").
     signOuts: () => signOuts,
     requestsOtherThanReads: () => otherThanReads,

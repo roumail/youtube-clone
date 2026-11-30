@@ -77,16 +77,22 @@ export function signOut() {
 }
 
 // A Drive API request with the current sign-in (waiting for one in progress).
-// name: the file or folder, for the error.
+// name: the file or folder, for the error. Errors: stopsAdding (the sign-in
+// ran out, or the connection was lost: the next file would fail too), and
+// reason (the same for every file it happens to, without the file's name).
 async function driveFetch(url, name, headers) {
   await pending;
   let res;
   try {
     res = await fetch(url, { headers: { Authorization: `Bearer ${token.value}`, ...headers } });
   } catch {
-    throw Object.assign(new Error('the connection to Google Drive was lost'), { offline: true });
+    throw Object.assign(new Error('the connection to Google Drive was lost'), { offline: true, stopsAdding: true });
   }
-  if (!res.ok) throw Object.assign(new Error(`no access to "${name}" in Google Drive`), { notFound: res.status === 404 });
+  if (res.status === 401) throw Object.assign(new Error('the Google sign-in ran out'), { stopsAdding: true });
+  if (!res.ok) {
+    throw Object.assign(new Error(`no access to "${name}" in Google Drive`),
+      { notFound: res.status === 404, reason: 'no access in Google Drive' });
+  }
   return res;
 }
 

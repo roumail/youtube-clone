@@ -388,7 +388,7 @@ test.describe('Feature: Streamed videos', () => {
     });
   });
 
-  test.fixme('Scenario: settings says until when the Google sign-in lasts, or that there is none', async ({ page, setUp }) => {
+  test('Scenario: settings says until when the Google sign-in lasts, or that there is none', async ({ page, setUp }) => {
     await page.clock.install({ time: new Date('2026-12-01T10:00:00') });
     const google = await fakeGoogle(page, shared());
     await test.step('Given no Google sign-in yet, settings says so', async () => {
