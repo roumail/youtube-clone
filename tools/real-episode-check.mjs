@@ -17,7 +17,7 @@ import path from 'node:path';
 import os from 'node:os';
 
 const folder = process.argv[2];
-const DEFAULT_URL = 'https://www.rohailtaimour.com/youtube-clone/';
+const DEFAULT_URL = 'https://kids.rohailtaimour.com/';
 const url = process.argv[3] ?? DEFAULT_URL;
 if (!folder || !fs.existsSync(folder)) {
   console.error('usage: node tools/real-episode-check.mjs <file.kidsvideo> [app-url]');

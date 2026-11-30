@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  LIVE_URL: https://www.rohailtaimour.com/youtube-clone/
+  LIVE_URL: https://kids.rohailtaimour.com/
 
 jobs:
   deploy:
