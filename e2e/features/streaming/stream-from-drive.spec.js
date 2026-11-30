@@ -10,7 +10,8 @@
 // while the app stays open (a reload keeps it) until it runs out. Closing the
 // app ends it, and so does "Sign out of Google" in settings, which also tells
 // Google to end it (still forgotten on the device when Google can't be
-// reached). A sign-in kept by an earlier version (localStorage
+// reached). Settings says until when the sign-in lasts (the device's time
+// format), or "Not signed in to Google" when there is none. A sign-in kept by an earlier version (localStorage
 // 'kids-google-sign-in-readonly') is forgotten. When play itself needs a new
 // sign-in (it ran out), Face ID is followed by a tap on "Continue", which
 // opens Google's window (unlock.spec.js). Once the device account has
@@ -384,6 +385,28 @@ test.describe('Feature: Streamed videos', () => {
       await goto(page, '#/library');
       await openVideo(page, 'tiny');
       expect(await google.signIns()).toBe(2);
+    });
+  });
+
+  test.fixme('Scenario: settings says until when the Google sign-in lasts, or that there is none', async ({ page, setUp }) => {
+    await page.clock.install({ time: new Date('2026-12-01T10:00:00') });
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given no Google sign-in yet, settings says so', async () => {
+      await goto(page, '#/library');
+      await openSettings(page);
+      await expect(page.getByTestId('google-status')).toHaveText('Not signed in to Google');
+    });
+    await test.step('When I sign in at 10:00 by streaming "tiny", and open settings', async () => {
+      await goto(page, '#/library');
+      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await openSettings(page);
+    });
+    await test.step('Then it says the sign-in lasts until 10:58 (a minute before Google\'s ends)', async () => {
+      await expect(page.getByTestId('google-status')).toHaveText(/^Signed in to Google until 10:58/);
+    });
+    await test.step('And after "Sign out of Google", it says there is none', async () => {
+      await page.getByTestId('sign-out-google-button').click();
+      await expect(page.getByTestId('google-status')).toHaveText('Not signed in to Google');
     });
   });
 
