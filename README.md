@@ -52,9 +52,10 @@ Each video in a catalogue is either:
 - **Playing a streamed video** needs the internet and a Google sign-in. Google
   gives a web app like this one (no server of its own) a sign-in that lasts
   about an hour, and renewing it needs a tap. So it is renewed on the tap that
-  opens a streamed video, kept across reopening the app until it runs out, and
+  opens a streamed video, kept while the app stays open until it runs out, and
   a video pauses just before it runs out (play to go on: Face ID, then
-  Continue). Once the
+  Continue). Closing the app, or "Sign out of Google" in settings, ends it.
+  Once the
   device account has approved the app, renewing asks nothing: Google's window
   opens and closes by itself.
 - **Storing a video on the iPad or iPhone** (to watch offline): AirDrop its

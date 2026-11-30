@@ -1,4 +1,5 @@
 // Feature: Settings — behind unlocking (Face ID / Touch ID: unlock.spec.js).
+// "Sign out of Google": stream-from-drive.spec.js.
 import { test, expect, goto } from '../../support.js';
 
 const unlockPrompt = (page) => page.getByTestId('unlock-prompt');
