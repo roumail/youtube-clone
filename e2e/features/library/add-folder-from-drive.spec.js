@@ -5,7 +5,13 @@
 // new ones start ticked; titles already in the catalogue are shown, greyed out
 // and can't be ticked. "Untick all" / "Tick all" switches every new one. "Add
 // N" adds the ticked ones as streamed, one after another; Cancel adds nothing.
-// Files picked together with a folder join its list. Listing a folder needs the drive.readonly permission
+// Files picked together with a folder join its list.
+// Adding stops at the first video that fails because the Google sign-in ran
+// out (e.g. the phone was locked for a while) or the connection to Google
+// Drive was lost, and says so once: adding the folder again adds the rest
+// (what was added is greyed out). Videos that can't be added for the same
+// other reason (e.g. no access) are named together after that reason.
+// Listing a folder needs the drive.readonly permission
 // (see "Setting up Google Drive" in README.md); with drive.file alone Google
 // shows the app nothing inside a picked folder.
 // Replaces "a folder can only be opened in the Picker, not picked" in
@@ -220,6 +226,7 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
     });
   });
 
+  // Replaced by "videos that cannot be added for the same reason are named together" when that is built.
   test('Scenario: a video in the folder that cannot be added is named, and the rest are added', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, episodes, folders);
     await test.step('Given "Show - S01E02 - Second.kidsvideo" in the folder can no longer be read', async () => {
@@ -232,6 +239,69 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
     await test.step('Then the other 3 are added, and the summary names the one that failed', async () => {
       await expect(page.getByTestId('import-status')).toContainText('Added 3 of 4 videos from "Show".');
       await expect(page.getByTestId('import-status')).toContainText('Show - S01E02 - Second (no access to "Show - S01E02 - Second.kidsvideo" in Google Drive)');
+    });
+  });
+
+  test.fixme('Scenario: videos that cannot be added for the same reason are named together, once', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, episodes, folders);
+    await test.step('Given two videos in the folder "Show" can no longer be read', async () => {
+      await goto(page, '#/library');
+      google.deny('Show - S01E02 - Second.kidsvideo');
+      google.deny('Show - S01E03.kidsvideo');
+    });
+    await test.step('When I pick the folder "Show" and add all 4', async () => {
+      await addFolder(page, google, 'Show');
+    });
+    await test.step('Then the other 2 are added, and the reason is given once, naming both', async () => {
+      await expect(page.getByTestId('import-status')).toHaveText(
+        'Added 2 of 4 videos from "Show". Couldn\'t add 2 videos, no access in Google Drive: Show - S01E02 - Second, Show - S01E03.',
+      );
+    });
+  });
+
+  test.fixme('Scenario: if the Google sign-in runs out while adding, adding stops and says so once', async ({ page, setUp }) => {
+    await page.clock.install();
+    const google = await fakeGoogle(page, episodes, folders);
+    let release;
+    await test.step('Given the folder "Show" is being added, at its second video', async () => {
+      await goto(page, '#/library');
+      release = google.holdReads('Show - S01E02 - Second.kidsvideo');
+      await addFolder(page, google, 'Show');
+      await expect(page.getByTestId('import-status')).toContainText('Adding 2 of 4');
+    });
+    await test.step('When the hour passes (the phone was locked) and Google refuses the sign-in', async () => {
+      await page.clock.fastForward('01:00:00');
+      google.signInRunsOut();
+      release();
+    });
+    await test.step('Then adding stops after the first, and says once why and what to do', async () => {
+      await expect(page.getByTestId('import-status')).toHaveAttribute('data-import', 'error');
+      await expect(page.getByTestId('import-status')).toHaveText(
+        'Added 1 of 4 videos from "Show". Stopped: the Google sign-in ran out. Add the folder again to add the rest.',
+      );
+    });
+    await test.step('And adding the folder again lists the one added greyed out, and adds the other 3', async () => {
+      await addFromDrive(page, google, 'Show');
+      await expect(choice(page, 'Show - S01E01 - First')).toHaveAttribute('data-state', 'in-library');
+      await expect(addButton(page)).toHaveText('Add 3');
+      await addButton(page).click();
+      await expect(page.getByTestId('import-status').last()).toHaveText('Added 3 of 3 videos from "Show" (1 already in the library).');
+    });
+  });
+
+  test.fixme('Scenario: if the connection to Google Drive is lost while adding, adding stops and says so once', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, episodes, folders);
+    await test.step('Given the connection drops at the second video of the folder "Show"', async () => {
+      await goto(page, '#/library');
+      google.dropConnection('Show - S01E02 - Second.kidsvideo');
+    });
+    await test.step('When I pick the folder "Show" and add all 4', async () => {
+      await addFolder(page, google, 'Show');
+    });
+    await test.step('Then adding stops after the first, and says once why and what to do', async () => {
+      await expect(page.getByTestId('import-status')).toHaveText(
+        'Added 1 of 4 videos from "Show". Stopped: the connection to Google Drive was lost. Add the folder again to add the rest.',
+      );
     });
   });
 

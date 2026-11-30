@@ -1,5 +1,6 @@
 // Feature: Settings — behind unlocking (Face ID / Touch ID: unlock.spec.js).
-// "Sign out of Google": stream-from-drive.spec.js.
+// "Sign out of Google" and the Google sign-in line: stream-from-drive.spec.js;
+// without Google Drive set up (no google.json), settings says nothing about Google.
 import { test, expect, goto } from '../../support.js';
 
 const unlockPrompt = (page) => page.getByTestId('unlock-prompt');
@@ -61,6 +62,20 @@ test.describe('Feature: Settings', () => {
       await expect(page.getByTestId('screen-library')).toBeVisible();
       await expect(unlockPrompt(page)).toBeHidden();
       await expect(page.getByTestId('screen-settings')).toHaveAttribute('data-state', 'locked');
+    });
+  });
+
+  test.fixme('Scenario: without Google Drive set up, settings says nothing about Google', async ({ page, setUp }) => {
+    await test.step('Given the app has no Google Drive set up', async () => {
+      await goto(page, '#/library');
+    });
+    await test.step('When I open settings (Face ID passes)', async () => {
+      await page.getByTestId('settings-button').click();
+      await expect(page.getByTestId('screen-settings')).toHaveAttribute('data-state', 'unlocked');
+    });
+    await test.step('Then there is no Google line and no "Sign out of Google"', async () => {
+      await expect(page.getByTestId('google-status')).toBeHidden();
+      await expect(page.getByTestId('sign-out-google-button')).toBeHidden();
     });
   });
 });
