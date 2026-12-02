@@ -150,6 +150,7 @@ function openPicker(onPicked) {
   new picker.PickerBuilder()
     .addView(new picker.DocsView(picker.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(true))
     .addView(new picker.DocsView(picker.ViewId.DOCS).setOwnedByMe(false).setSelectFolderEnabled(true))
+    .enableFeature(picker.Feature.MULTISELECT_ENABLED)
     .setOAuthToken(token.value)
     .setDeveloperKey(config.apiKey)
     .setAppId(config.clientId.split('-')[0]) // the project number starts the client ID
