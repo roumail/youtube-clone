@@ -1,5 +1,5 @@
 // Feature: Add from Google Drive — behind Face ID, sign in to Google, pick
-// .kidsvideo files in Google's Picker; they are added to this device's
+// .shelfvideo files in Google's Picker; they are added to this device's
 // catalogue and always stream from Google Drive (playing them:
 // e2e/features/streaming/). Only their title and poster are kept on the device;
 // a copy on the device comes from "Add video" (Files / AirDrop). Several files
@@ -16,8 +16,8 @@ import {
 } from '../../support.js';
 
 const shared = () => ({
-  'tiny.kidsvideo': fixtureContainer('tiny'),
-  'medium.kidsvideo': fixtureContainer('medium'),
+  'tiny.shelfvideo': fixtureContainer('tiny'),
+  'medium.shelfvideo': fixtureContainer('medium'),
   'poster.jpg': fixtureParts('tiny')[3],
 });
 
@@ -44,13 +44,13 @@ test.describe('Feature: Add from Google Drive', () => {
     });
   });
 
-  test('Scenario: sign in, pick "tiny.kidsvideo", and it is added as streamed and plays', async ({ page, setUp }) => {
+  test('Scenario: sign in, pick "tiny.shelfvideo", and it is added as streamed and plays', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
-      await google.willPick('tiny.kidsvideo');
+      await google.willPick('tiny.shelfvideo');
     });
-    await test.step('When I tap "Add from Google Drive", pass Face ID, tap "Continue", sign in and pick "tiny.kidsvideo"', async () => {
+    await test.step('When I tap "Add from Google Drive", pass Face ID, tap "Continue", sign in and pick "tiny.shelfvideo"', async () => {
       await addFromDrive(page);
     });
     await test.step('Then "tiny" is added, marked as streaming from Google Drive', async () => {
@@ -67,9 +67,9 @@ test.describe('Feature: Add from Google Drive', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
-      await google.willPick('tiny.kidsvideo', 'medium.kidsvideo');
+      await google.willPick('tiny.shelfvideo', 'medium.shelfvideo');
     });
-    await test.step('When I pick "tiny.kidsvideo" and "medium.kidsvideo" in the Picker', async () => {
+    await test.step('When I pick "tiny.shelfvideo" and "medium.shelfvideo" in the Picker', async () => {
       await addFromDrive(page);
     });
     await test.step('Then both are added', async () => {
@@ -82,12 +82,12 @@ test.describe('Feature: Add from Google Drive', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given I signed in and added "tiny"', async () => {
       await goto(page, '#/library');
-      await google.willPick('tiny.kidsvideo');
+      await google.willPick('tiny.shelfvideo');
       await addFromDrive(page);
       await expect(page.getByTestId('import-status')).toHaveText('Added "tiny".');
     });
-    await test.step('When I add "medium.kidsvideo" from Google Drive', async () => {
-      await google.willPick('medium.kidsvideo');
+    await test.step('When I add "medium.shelfvideo" from Google Drive', async () => {
+      await google.willPick('medium.shelfvideo');
       await addFromDrive(page, { signingIn: false });
     });
     await test.step('Then it is added without "Continue", and I signed in only once', async () => {
@@ -129,7 +129,7 @@ test.describe('Feature: Add from Google Drive', () => {
     });
   });
 
-  test('Scenario: a picked file that is not a .kidsvideo is refused by name', async ({ page, setUp }) => {
+  test('Scenario: a picked file that is not a .shelfvideo is refused by name', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
@@ -139,7 +139,7 @@ test.describe('Feature: Add from Google Drive', () => {
       await addFromDrive(page);
     });
     await test.step('Then it is refused by name, nothing is added and nothing was downloaded', async () => {
-      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: poster.jpg isn't a .kidsvideo file");
+      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: poster.jpg isn't a .shelfvideo file");
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
       expect(google.bytesRead()).toBe(0);
     });
@@ -147,26 +147,26 @@ test.describe('Feature: Add from Google Drive', () => {
 
   test('Scenario: a video the account may not read is refused, and nothing is added', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
-    await test.step('Given "tiny.kidsvideo" is no longer shared with the account', async () => {
+    await test.step('Given "tiny.shelfvideo" is no longer shared with the account', async () => {
       await goto(page, '#/library');
-      google.deny('tiny.kidsvideo');
-      await google.willPick('tiny.kidsvideo');
+      google.deny('tiny.shelfvideo');
+      await google.willPick('tiny.shelfvideo');
     });
     await test.step('When I pick it', async () => {
       await addFromDrive(page);
     });
     await test.step('Then the import says Google Drive gave no access, and nothing is added', async () => {
-      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: no access to \"tiny.kidsvideo\" in Google Drive");
+      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: no access to \"tiny.shelfvideo\" in Google Drive");
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
     });
   });
 
   test('Scenario: if the connection drops while adding, the import says so and nothing is left behind', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
-    await test.step('Given the connection to Google Drive drops while "medium.kidsvideo" downloads', async () => {
+    await test.step('Given the connection to Google Drive drops while "medium.shelfvideo" downloads', async () => {
       await goto(page, '#/library');
-      google.dropConnection('medium.kidsvideo');
-      await google.willPick('medium.kidsvideo');
+      google.dropConnection('medium.shelfvideo');
+      await google.willPick('medium.shelfvideo');
     });
     await test.step('When I pick it', async () => {
       await addFromDrive(page);
@@ -185,14 +185,14 @@ test.describe('Feature: Add from Google Drive', () => {
     await test.step('Given "tiny" is already in the library', async () => {
       await goto(page, '#/library');
       await seedLibrary('tiny');
-      await google.willPick('tiny.kidsvideo');
+      await google.willPick('tiny.shelfvideo');
     });
-    await test.step('When I pick "tiny.kidsvideo" again', async () => {
+    await test.step('When I pick "tiny.shelfvideo" again', async () => {
       await addFromDrive(page);
     });
-    await test.step('Then it is refused as already in the library, after reading only the kidsvideo.json at its start', async () => {
+    await test.step('Then it is refused as already in the library, after reading only the header at its start', async () => {
       await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: \"tiny\" is already in the library");
-      expect(google.bytesRead('tiny.kidsvideo')).toBeLessThanOrEqual(1024);
+      expect(google.bytesRead('tiny.shelfvideo')).toBeLessThanOrEqual(1024);
     });
   });
 
@@ -201,13 +201,13 @@ test.describe('Feature: Add from Google Drive', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given I signed in and added "tiny"', async () => {
       await goto(page, '#/library');
-      await google.willPick('tiny.kidsvideo');
+      await google.willPick('tiny.shelfvideo');
       await addFromDrive(page);
       await expect(page.getByTestId('import-status')).toHaveText('Added "tiny".');
     });
-    await test.step('When an hour passes and I add "medium.kidsvideo" from Google Drive', async () => {
+    await test.step('When an hour passes and I add "medium.shelfvideo" from Google Drive', async () => {
       await page.clock.fastForward('01:00:00');
-      await google.willPick('medium.kidsvideo');
+      await google.willPick('medium.shelfvideo');
       await addFromDrive(page);
     });
     await test.step('Then I am asked to sign in again, and it is added', async () => {

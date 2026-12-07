@@ -14,13 +14,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Media fixtures need no browser: generated in the preparation image
-  # (Dockerfile, the same one users run), cached, and handed to e2e as an artifact.
+  # Media fixtures need no browser: generated in the published shelfvideo image
+  # (the one the owner prepares videos with), cached, and handed to e2e.
   fixtures:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      SHELFVIDEO_IMAGE: ghcr.io/roumail/shelfvideo@sha256:bc11fbb6777ca03c4b77ea3834aa8f8d05a5d9a88c114c62c5b4994f15b09aab # 1.0.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Workflow files are valid YAML (a broken deploy.yml silently stops deploys)
         run: |
@@ -28,35 +35,31 @@ jobs:
             ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$f" || { echo "::error file=$f::invalid YAML"; exit 1; }
           done
 
-      - name: Restore fixtures (keyed on generator, preparation image and scripts)
+      - name: The reader in app/vendor/ is shelfvideo's, byte for byte
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir=$(ls -d app/vendor/shelfvideo-*)
+          tools/vendor-shelfvideo.sh "v${dir##*shelfvideo-}" --check
+
+      - name: Restore fixtures (keyed on the generator and the image)
         id: fx-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: fixtures/out
-          key: fixtures-${{ hashFiles('fixtures/generate.sh', 'Dockerfile', '.dockerignore', 'tools/run_prepare.sh', 'tools/kidsvideo/go.mod', 'tools/kidsvideo/main.go', 'tools/kidsvideo/prepare.go', 'tools/get-packager.sh', '.github/workflows/ci.yml') }}
+          key: fixtures-${{ hashFiles('fixtures/generate.sh') }}-${{ env.SHELFVIDEO_IMAGE }}
 
-      - name: Restore the preparation image (keyed on its files)
+      - name: The shelfvideo image was built by its release workflow
         if: steps.fx-cache.outputs.cache-hit != 'true'
-        id: img-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/kids-prepare.tar
-          key: prep-image-${{ hashFiles('Dockerfile', '.dockerignore', 'tools/run_prepare.sh', 'tools/kidsvideo/go.mod', 'tools/kidsvideo/main.go', 'tools/kidsvideo/prepare.go', 'tools/get-packager.sh') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify "oci://$SHELFVIDEO_IMAGE" --repo roumail/shelfvideo
 
-      - name: Build the preparation image
-        if: steps.fx-cache.outputs.cache-hit != 'true' && steps.img-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 5
-        run: docker build -t kids-prepare . && docker save kids-prepare -o "$RUNNER_TEMP/kids-prepare.tar"
-
-      - name: Load the cached preparation image
-        if: steps.fx-cache.outputs.cache-hit != 'true' && steps.img-cache.outputs.cache-hit == 'true'
-        run: docker load -i "$RUNNER_TEMP/kids-prepare.tar"
-
-      - name: Generate fixtures (via kidsvideo prepare, in the preparation image)
+      - name: Generate fixtures (via shelfvideo prepare, in its image)
         if: steps.fx-cache.outputs.cache-hit != 'true'
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo
-          -e PACKAGER=/tools/bin/packager -e KIDSVIDEO=/tools/bin/kidsvideo --entrypoint /repo/fixtures/generate.sh kids-prepare
+          -e PACKAGER=/tools/bin/packager -e SHELFVIDEO=/tools/bin/shelfvideo --entrypoint /repo/fixtures/generate.sh "$SHELFVIDEO_IMAGE"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -77,23 +80,6 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
         run: tools/check-hygiene.sh --range "origin/${BASE}...HEAD"
-
-  # The container tool's own tests (tools/kidsvideo).
-  kidsvideo:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: 1.27.3
-          cache: false
-      - name: gofmt, go vet, go test
-        working-directory: tools/kidsvideo
-        run: |
-          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-          go vet ./...
-          go test ./...
 
   # Every app/ line and branch the PR changes is covered by a scenario.
   diff-coverage:
@@ -150,9 +136,6 @@ jobs:
 
       - name: Lint specs (no sleeps allowed)
         run: npm run lint
-
-      - name: Verify vendored Shaka matches the official npm release
-        run: tools/verify-vendor.sh
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

@@ -14,14 +14,14 @@ import {
 } from '../../support.js';
 
 const shared = () => ({
-  'tiny.kidsvideo': fixtureContainer('tiny'),
-  'medium.kidsvideo': fixtureContainer('medium'),
-  'Show - S01E01 - First.kidsvideo': fixtureContainer('Show - S01E01 - First'),
-  'Show - S01E02 - Second.kidsvideo': fixtureContainer('Show - S01E02 - Second'),
+  'tiny.shelfvideo': fixtureContainer('tiny'),
+  'medium.shelfvideo': fixtureContainer('medium'),
+  'Show - S01E01 - First.shelfvideo': fixtureContainer('Show - S01E01 - First'),
+  'Show - S01E02 - Second.shelfvideo': fixtureContainer('Show - S01E02 - Second'),
 });
 
 // The episodes of "Show" are in its folder on the shelf (follows-drive.spec.js).
-const folders = { Show: ['Show - S01E01 - First.kidsvideo', 'Show - S01E02 - Second.kidsvideo'] };
+const folders = { Show: ['Show - S01E01 - First.shelfvideo', 'Show - S01E02 - Second.shelfvideo'] };
 
 // Waits for this add's own row (rows are listed oldest first).
 async function streamFromDrive(page, google, ...names) {
@@ -43,7 +43,7 @@ test.describe('Feature: What is downloaded, at a glance', () => {
     await test.step('Given "Second" is stored, and "tiny" and "medium" are streamed', async () => {
       await goto(page, '#/library');
       await seedLibrary('Second');
-      await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
     });
     await test.step('When I download "medium"', async () => {
       await downloadVideos(page, 'medium');
@@ -58,7 +58,7 @@ test.describe('Feature: What is downloaded, at a glance', () => {
     const google = await fakeGoogle(page, shared(), folders);
     await test.step('Given the 2 episodes of "Show" are streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'Show - S01E01 - First.kidsvideo', 'Show - S01E02 - Second.kidsvideo');
+      await streamFromDrive(page, google, 'Show - S01E01 - First.shelfvideo', 'Show - S01E02 - Second.shelfvideo');
       await expect(series(page)).toContainText('2 episodes');
       await expect(series(page)).not.toContainText('downloaded');
     });
@@ -78,7 +78,7 @@ test.describe('Feature: What is downloaded, at a glance', () => {
     await test.step('Given "Second" is stored, "tiny" and "medium" are streamed, and "medium" is downloaded', async () => {
       await goto(page, '#/library');
       await seedLibrary('Second');
-      await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
       await downloadVideos(page, 'medium');
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'true');
     });
@@ -102,7 +102,7 @@ test.describe('Feature: What is downloaded, at a glance', () => {
     const google = await fakeGoogle(page, shared(), folders);
     await test.step('Given only "tiny" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('When I tap "Downloaded"', async () => {
       await page.getByTestId('library-filter').tap();
@@ -118,7 +118,7 @@ test.describe('Feature: What is downloaded, at a glance', () => {
     await test.step('Given "Second" is stored, and "tiny" and the series "Show" are streamed', async () => {
       await goto(page, '#/library');
       await seedLibrary('Second');
-      await streamFromDrive(page, google, 'tiny.kidsvideo', 'Show - S01E01 - First.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo', 'Show - S01E01 - First.shelfvideo');
     });
     await test.step('When the connection is lost', async () => {
       await page.context().setOffline(true);

@@ -13,12 +13,12 @@ import {
 } from '../../support.js';
 
 const shelf = () => ({
-  'Show - S01E01 - First.kidsvideo': fixtureContainer('Show - S01E01 - First'),
-  'Show - S01E02 - Second.kidsvideo': fixtureContainer('Show - S01E02 - Second'),
-  'tiny.kidsvideo': fixtureContainer('tiny'),
-  'medium.kidsvideo': fixtureContainer('medium'),
+  'Show - S01E01 - First.shelfvideo': fixtureContainer('Show - S01E01 - First'),
+  'Show - S01E02 - Second.shelfvideo': fixtureContainer('Show - S01E02 - Second'),
+  'tiny.shelfvideo': fixtureContainer('tiny'),
+  'medium.shelfvideo': fixtureContainer('medium'),
 });
-const folders = { Show: ['Show - S01E01 - First.kidsvideo', 'Show - S01E02 - Second.kidsvideo'] };
+const folders = { Show: ['Show - S01E01 - First.shelfvideo', 'Show - S01E02 - Second.shelfvideo'] };
 
 const rows = (page) => page.getByTestId('import-status');
 const row = (page, text) => rows(page).filter({ hasText: text });
@@ -51,13 +51,13 @@ test.describe('Feature: One row per add or download', () => {
     let release;
     await test.step('Given the folder "Show" is being added', async () => {
       await goto(page, '#/library');
-      release = google.holdReads('Show - S01E01 - First.kidsvideo');
+      release = google.holdReads('Show - S01E01 - First.shelfvideo');
       await addFromDrive(page, google, 'Show');
       await page.getByTestId('drive-choose-add').click(); // all of the folder's list
       await expect(row(page, 'Adding 1 of 2')).toHaveAttribute('data-import', 'storing');
     });
     await test.step('When I add "tiny" from Google Drive meanwhile', async () => {
-      await addFromDrive(page, google, 'tiny.kidsvideo');
+      await addFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then "tiny" has its own row, and the folder\'s row still shows its progress', async () => {
       await expect(row(page, 'Added "tiny".')).toHaveAttribute('data-import', 'done');
@@ -76,14 +76,14 @@ test.describe('Feature: One row per add or download', () => {
     let release;
     await test.step('Given "medium" is streamed and being downloaded', async () => {
       await goto(page, '#/library');
-      await addFromDrive(page, google, 'medium.kidsvideo');
+      await addFromDrive(page, google, 'medium.shelfvideo');
       await expect(row(page, 'Added "medium".')).toBeVisible();
-      release = google.holdReads('medium.kidsvideo');
+      release = google.holdReads('medium.shelfvideo');
       await download(page, 'medium');
       await expect(row(page, 'Downloading "medium"')).toHaveAttribute('data-import', 'storing');
     });
     await test.step('When I add "tiny" from Google Drive meanwhile', async () => {
-      await addFromDrive(page, google, 'tiny.kidsvideo');
+      await addFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then "tiny" has its own row, and the download\'s row still shows its progress', async () => {
       await expect(row(page, 'Added "tiny".')).toHaveAttribute('data-import', 'done');
@@ -101,7 +101,7 @@ test.describe('Feature: One row per add or download', () => {
     const google = await fakeGoogle(page, shelf());
     await test.step('Given "tiny" was just added from Google Drive', async () => {
       await goto(page, '#/library');
-      await addFromDrive(page, google, 'tiny.kidsvideo');
+      await addFromDrive(page, google, 'tiny.shelfvideo');
       await expect(row(page, 'Added "tiny".')).toHaveAttribute('data-import', 'done');
     });
     await test.step('When 9 seconds have passed, its row is still there', async () => {
@@ -119,8 +119,8 @@ test.describe('Feature: One row per add or download', () => {
     const google = await fakeGoogle(page, shelf());
     await test.step('Given adding "tiny" from Google Drive just failed', async () => {
       await goto(page, '#/library');
-      google.dropConnection('tiny.kidsvideo');
-      await addFromDrive(page, google, 'tiny.kidsvideo');
+      google.dropConnection('tiny.shelfvideo');
+      await addFromDrive(page, google, 'tiny.shelfvideo');
       await expect(row(page, 'the connection to Google Drive was lost')).toHaveAttribute('data-import', 'error');
     });
     await test.step('When 59 seconds have passed, its row is still there', async () => {

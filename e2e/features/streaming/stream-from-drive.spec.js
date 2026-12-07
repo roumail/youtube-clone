@@ -20,16 +20,16 @@
 // Not @ipad, for the same reason as add-from-drive.spec.js.
 import { statSync } from 'node:fs';
 import {
-  test, expect, goto, openVideo, startPlaying, expectPlaying, fixtureContainer, fixtureParts,
+  test, expect, goto, openVideo, startPlaying, expectPlaying, fixtureContainer, fixtureBeforeRename, fixtureParts,
   fakeGoogle, freeSpace, containerSize, playerState, tapContinue, signInDue, selectVideos,
 } from '../../support.js';
 
 const shared = () => ({
-  'tiny.kidsvideo': fixtureContainer('tiny'),
-  'medium.kidsvideo': fixtureContainer('medium'),
+  'tiny.shelfvideo': fixtureContainer('tiny'),
+  'medium.shelfvideo': fixtureContainer('medium'),
 });
 
-// Bytes a streamed add may read: kidsvideo.json, the manifest and the poster,
+// Bytes a streamed add may read: header, the manifest and the poster,
 // never the audio or video.
 const headerAndPoster = (name) => {
   const [, , , poster] = fixtureParts(name);
@@ -79,8 +79,8 @@ test.describe('Feature: Streamed videos', () => {
     await test.step('Given the catalogue is empty', async () => {
       await goto(page, '#/library');
     });
-    await test.step('When I stream "tiny.kidsvideo" from Google Drive', async () => {
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+    await test.step('When I stream "tiny.shelfvideo" from Google Drive', async () => {
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then "tiny" is listed with its poster and marked as streamed', async () => {
       await expect(page.getByTestId('import-status')).toHaveText('Added "tiny".');
@@ -89,7 +89,7 @@ test.describe('Feature: Streamed videos', () => {
       await expect(item.locator('img')).toBeVisible();
     });
     await test.step('And none of its audio or video was downloaded', async () => {
-      expect(google.bytesRead('tiny.kidsvideo')).toBeLessThanOrEqual(headerAndPoster('tiny'));
+      expect(google.bytesRead('tiny.shelfvideo')).toBeLessThanOrEqual(headerAndPoster('tiny'));
     });
   });
 
@@ -107,15 +107,30 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
-    const before = google.bytesRead('tiny.kidsvideo');
+    const before = google.bytesRead('tiny.shelfvideo');
     await test.step('When I open it and play with Face ID', async () => {
       await openVideo(page, 'tiny');
       await startPlaying(page);
     });
     await test.step('Then it plays, and its video is read from Google Drive', async () => {
-      await expect.poll(() => google.bytesRead('tiny.kidsvideo')).toBeGreaterThan(before);
+      await expect.poll(() => google.bytesRead('tiny.shelfvideo')).toBeGreaterThan(before);
+    });
+  });
+
+  test('Scenario: a .kidsvideo prepared before the rename to shelfvideo streams and plays', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, { 'Before Rename.kidsvideo': fixtureBeforeRename() });
+    await test.step('Given the catalogue is empty', async () => {
+      await goto(page, '#/library');
+    });
+    await test.step('When I stream "Before Rename.kidsvideo" from Google Drive', async () => {
+      await streamFromDrive(page, google, 'Before Rename.kidsvideo');
+    });
+    await test.step('Then it is added under its file name, and plays after Face ID', async () => {
+      await expect(page.getByTestId('import-status')).toHaveText('Added "Before Rename".');
+      await openVideo(page, 'Before Rename');
+      await startPlaying(page);
     });
   });
 
@@ -123,7 +138,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" is streamed and playing', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
       await openVideo(page, 'medium');
       await startPlaying(page);
     });
@@ -142,7 +157,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed, and an hour has passed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await page.clock.fastForward('01:00:00');
     });
     await test.step('When I open it', async () => {
@@ -161,7 +176,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed, and the app was reloaded since', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await reopen(page);
     });
     await test.step('When I open it and play with Face ID', async () => {
@@ -179,7 +194,7 @@ test.describe('Feature: Streamed videos', () => {
     let address;
     await test.step('Given "tiny" is streamed and was opened once, and an hour has passed back on the library', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await openVideo(page, 'tiny');
       address = await page.evaluate(() => location.hash);
       await page.getByTestId('screen-player').getByTestId('back-button').tap();
@@ -201,14 +216,14 @@ test.describe('Feature: Streamed videos', () => {
     let address;
     await test.step('Given "tiny" is streamed and was opened once, and an hour has passed back on the library', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await openVideo(page, 'tiny');
       address = await page.evaluate(() => location.hash);
       await page.getByTestId('screen-player').getByTestId('back-button').tap();
       await page.clock.fastForward('01:00:00');
     });
     await test.step('When it is no longer shared, and the browser goes forward to it and I play (Face ID, then "Continue")', async () => {
-      google.deny('tiny.kidsvideo');
+      google.deny('tiny.shelfvideo');
       await page.evaluate((hash) => { location.hash = hash; }, address);
       await expect(playerState(page)).toHaveAttribute('data-state', 'paused');
       await page.getByTestId('play-button').tap();
@@ -216,7 +231,7 @@ test.describe('Feature: Streamed videos', () => {
     });
     await test.step('Then, after signing in, it says there is no access to it in Google Drive', async () => {
       await expect(playerState(page)).toHaveAttribute('data-state', 'error');
-      await expect(page.getByTestId('player-error')).toHaveText('no access to "tiny.kidsvideo" in Google Drive');
+      await expect(page.getByTestId('player-error')).toHaveText('no access to "tiny.shelfvideo" in Google Drive');
     });
   });
 
@@ -229,7 +244,7 @@ test.describe('Feature: Streamed videos', () => {
     let pausedAt;
     await test.step('Given "medium" is streamed and playing', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
       await openVideo(page, 'medium');
       await startPlaying(page);
     });
@@ -252,10 +267,10 @@ test.describe('Feature: Streamed videos', () => {
     await test.step('Given "tiny" is stored and "medium" is streamed', async () => {
       await goto(page, '#/library');
       await seedLibrary('tiny');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
     });
     await test.step('When the connection to Google Drive is gone and I open "medium"', async () => {
-      google.dropConnection('medium.kidsvideo');
+      google.dropConnection('medium.shelfvideo');
       await page.getByTestId('library-item').filter({ hasText: 'medium' }).tap();
     });
     await test.step('Then it says it needs the internet, with no play button', async () => {
@@ -275,16 +290,16 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed, and an hour has passed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await page.clock.fastForward('01:00:00');
     });
     await test.step('When it is no longer shared with the account, and I open it', async () => {
-      google.deny('tiny.kidsvideo');
+      google.deny('tiny.shelfvideo');
       await page.getByTestId('library-item').filter({ hasText: 'tiny' }).tap();
     });
     await test.step('Then, after signing in, it says there is no access to it in Google Drive', async () => {
       await expect(playerState(page)).toHaveAttribute('data-state', 'error');
-      await expect(page.getByTestId('player-error')).toHaveText('no access to "tiny.kidsvideo" in Google Drive');
+      await expect(page.getByTestId('player-error')).toHaveText('no access to "tiny.shelfvideo" in Google Drive');
       expect(await google.signIns()).toBe(2);
     });
   });
@@ -294,7 +309,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed, and an hour has passed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await page.clock.fastForward('01:00:00');
     });
     await test.step('When I open it and close Google\'s sign-in', async () => {
@@ -312,7 +327,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" is streamed and paused because the sign-in ran out', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
       await openVideo(page, 'medium');
       await startPlaying(page);
       await page.clock.fastForward('59:00');
@@ -333,7 +348,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed, and the app was closed and opened again within the hour', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await closeAndOpen(page);
     });
     await test.step('When I open it', async () => {
@@ -348,7 +363,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed, and an earlier version kept a sign-in that has not run out', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await page.evaluate(() => localStorage.setItem('kids-google-sign-in-readonly',
         JSON.stringify({ value: 'fake-token', expiresAt: Date.now() + 30 * 60 * 1000 })));
     });
@@ -371,7 +386,7 @@ test.describe('Feature: Streamed videos', () => {
     });
     await test.step('And "tiny" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('When I open settings (Face ID passes) and tap "Sign out of Google"', async () => {
       await openSettings(page);
@@ -398,7 +413,7 @@ test.describe('Feature: Streamed videos', () => {
     });
     await test.step('When I sign in at 10:00 by streaming "tiny", and open settings', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await openSettings(page);
     });
     await test.step('Then it says the sign-in lasts until 10:58 (a minute before Google\'s ends)', async () => {
@@ -414,7 +429,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed, settings is open, and the connection is lost', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await openSettings(page);
       await page.context().setOffline(true);
     });
@@ -439,7 +454,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed, and the app was reopened since', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await reopen(page);
     });
     await test.step('When a day has passed and I open it and play with Face ID', async () => {
@@ -456,7 +471,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('When I reload the app', async () => {
       await page.reload();
@@ -473,7 +488,7 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" and "medium" are streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
     });
     await test.step('When I tick "tiny", tap "Remove 1" and pass Face ID', async () => {
       await selectVideos(page, 'tiny');
@@ -491,13 +506,13 @@ test.describe('Feature: Streamed videos', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" was streamed and then removed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
       await selectVideos(page, 'tiny');
       await page.getByTestId('selection-remove').tap();
       await expect(page.getByTestId('library-item')).toHaveCount(0);
     });
-    await test.step('When I add "tiny.kidsvideo" from Google Drive again', async () => {
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+    await test.step('When I add "tiny.shelfvideo" from Google Drive again', async () => {
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then it is listed again', async () => {
       await expect(page.getByTestId('library-item').filter({ hasText: 'tiny' })).toHaveAttribute('data-plays-from', 'drive');
@@ -510,8 +525,8 @@ test.describe('Feature: Streamed videos', () => {
       await goto(page, '#/library');
       await seedLibrary('tiny');
     });
-    await test.step('When I stream "tiny.kidsvideo" from Google Drive', async () => {
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+    await test.step('When I stream "tiny.shelfvideo" from Google Drive', async () => {
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then it is refused as already in the library, and listed once', async () => {
       await expect(page.getByTestId('import-status')).toContainText('"tiny" is already in the library');
@@ -525,8 +540,8 @@ test.describe('Feature: Streamed videos', () => {
       await freeSpace(page, Math.floor(containerSize('tiny') / 2));
       await goto(page, '#/library');
     });
-    await test.step('When I stream "tiny.kidsvideo" from Google Drive', async () => {
-      await streamFromDrive(page, google, 'tiny.kidsvideo');
+    await test.step('When I stream "tiny.shelfvideo" from Google Drive', async () => {
+      await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then it is added', async () => {
       await expect(page.getByTestId('import-status')).toHaveText('Added "tiny".');
