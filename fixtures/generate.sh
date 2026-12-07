@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Generate deterministic, synthetic test fixtures. Nothing real,
 # nothing committed: output goes to fixtures/out/ (gitignored, cached in CI).
-# Packaged fixtures are produced by "kidsvideo prepare" itself (tools/kidsvideo/),
-# so every e2e run exercises the real preparation path.
-# Needs: ffmpeg + ffprobe on PATH, tools/get-packager.sh run once, and kidsvideo
-# built (tools/bin/kidsvideo, or KIDSVIDEO=...).
+# Packaged fixtures are produced by "shelfvideo prepare", in the published
+# shelfvideo image (ci.yml, job "fixtures"), so every e2e run exercises the real
+# preparation path. Needs: ffmpeg + ffprobe on PATH, the packager, and shelfvideo
+# (SHELFVIDEO=...).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-KIDSVIDEO="${KIDSVIDEO:-$HERE/../tools/bin/kidsvideo}"
-prepare() { "$KIDSVIDEO" prepare --dest "$2" "$1"; } # <video> <output folder>
+SHELFVIDEO="${SHELFVIDEO:?the shelfvideo program}"
+prepare() { "$SHELFVIDEO" prepare --dest "$2" "$1"; } # <video> <output folder>
 OUT="$HERE/out"
 RAW="$OUT/raw"
 FFMPEG="${FFMPEG:-ffmpeg}"
@@ -30,8 +30,8 @@ make_raw() { # name seconds
     "$RAW/$1.mp4"
 }
 
-# A copy of "tiny" that is its own original (its title tag differs), as kidsvideo
-# prepare tells originals apart by their bytes (tools/kidsvideo/shelf.go).
+# A copy of "tiny" that is its own original (its title tag differs), as shelfvideo
+# prepare tells originals apart by their bytes.
 copy_of_tiny() { # name
   "$FFMPEG" -hide_banner -loglevel error -y -i "$RAW/tiny.mp4" -map 0 -c copy -metadata title="$1" "$RAW/$1.mp4"
 }
@@ -70,7 +70,7 @@ make_raw broken-missing-audio 3
   -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=3" \
   -map 0:v -map 1:a -c:v copy -c:a aac -ac 6 -b:a 384k -shortest "$RAW/surround.mp4"
 
-# "prepared-earlier": "tiny" as kidsvideo prepare re-encoded it before CRF 28
+# "prepared-earlier": "tiny" as prepare re-encoded it before CRF 28
 # with -tune animation (CRF 26, no tune). Within the size target, so prepare
 # copies it as it is: such videos must keep playing.
 "$FFMPEG" -hide_banner -loglevel error -y -i "$RAW/tiny.mp4" -map 0:v:0 -map 0:a:0 \
@@ -111,46 +111,55 @@ prepare "$RAW/Show.mp4" "$OUT" >/dev/null
 copy_of_tiny "Petit Ours Brun - Le café de Noël"
 prepare "$RAW/Petit Ours Brun - Le café de Noël.mp4" "$OUT" >/dev/null
 
-# The longest title kidsvideo pack accepts (95 bytes), from a copy of "tiny".
+# The longest title shelfvideo pack accepts (95 bytes), from a copy of "tiny".
 LONG_TITLE="The Longest Title Allowed - A Tale About Many Long Words That Keeps Going Until It Finally Ends"
 copy_of_tiny "$LONG_TITLE"
 prepare "$RAW/$LONG_TITLE.mp4" "$OUT" >/dev/null
 
 # Unpack every container into a same-named folder: tests that seed the library
 # directly (not through the picker) load the parts over HTTP. Test-only; the
-# real output is just the .kidsvideo file.
-for c in "$OUT"/*.kidsvideo; do
-  d="${c%.kidsvideo}"; mkdir -p "$d"; tar -xf "$c" -C "$d"
+# real output is just the .shelfvideo file.
+for c in "$OUT"/*.shelfvideo; do
+  d="${c%.shelfvideo}"; mkdir -p "$d"; tar -xf "$c" -C "$d"
 done
 
-# kidsvideo pack refuses a title that is 95 characters but 96 bytes (one "é"): its
+# shelfvideo pack refuses a title that is 95 characters but 96 bytes (one "é"): its
 # name would fill the tar name field with no closing NUL.
 ACCENTED_TITLE="The Longest Title Allowed - A Café About Many Long Words That Keeps Going Until It Finally Ends"
 mkdir "$RAW/$ACCENTED_TITLE"
 cp "$OUT/tiny/"{video.mp4,audio.mp4,poster.jpg} "$RAW/$ACCENTED_TITLE/"
 cp "$OUT/tiny/tiny.mpd" "$RAW/$ACCENTED_TITLE/$ACCENTED_TITLE.mpd"
-if "$KIDSVIDEO" pack "$RAW/$ACCENTED_TITLE" >/dev/null 2>&1; then
-  echo "kidsvideo pack accepted a title over 95 bytes" >&2; exit 1
+if "$SHELFVIDEO" pack "$RAW/$ACCENTED_TITLE" >/dev/null 2>&1; then
+  echo "shelfvideo pack accepted a title over 95 bytes" >&2; exit 1
 fi
 
-# Broken containers can't come from kidsvideo pack, so they're built with tar,
-# in format 2: kidsvideo.json first.
-format2() { printf '{"format":2,"title":"%s"}\n' "$1" > "$RAW/kidsvideo.json"; }
+# Broken containers can't come from shelfvideo pack, so they're built with tar,
+# in format 2: the header (shelfvideo.json) first.
+format2() { printf '{"format":2,"title":"%s"}\n' "$1" > "$RAW/shelfvideo.json"; }
 
 # A container without its manifest (no .mpd).
 format2 no-manifest
-COPYFILE_DISABLE=1 tar --format=ustar -cf "$OUT/no-manifest.kidsvideo" \
-  -C "$RAW" kidsvideo.json -C "$OUT/tiny" poster.jpg audio.mp4 video.mp4
+COPYFILE_DISABLE=1 tar --format=ustar -cf "$OUT/no-manifest.shelfvideo" \
+  -C "$RAW" shelfvideo.json -C "$OUT/tiny" poster.jpg audio.mp4 video.mp4
 
 # A container with a part missing (no audio.mp4).
-rm "$OUT/broken-missing-audio.kidsvideo"
+rm "$OUT/broken-missing-audio.shelfvideo"
 format2 broken-missing-audio
-COPYFILE_DISABLE=1 tar --format=ustar -cf "$OUT/broken-missing-audio.kidsvideo" \
-  -C "$RAW" kidsvideo.json -C "$OUT/broken-missing-audio" broken-missing-audio.mpd poster.jpg video.mp4
+COPYFILE_DISABLE=1 tar --format=ustar -cf "$OUT/broken-missing-audio.shelfvideo" \
+  -C "$RAW" shelfvideo.json -C "$OUT/broken-missing-audio" broken-missing-audio.mpd poster.jpg video.mp4
 
-# A container made by the tools before format 2: no kidsvideo.json.
-COPYFILE_DISABLE=1 tar --format=ustar -cf "$OUT/old-format.kidsvideo" \
+# A container made by the tools before format 2: no header.
+COPYFILE_DISABLE=1 tar --format=ustar -cf "$OUT/old-format.shelfvideo" \
   -C "$OUT/tiny" tiny.mpd poster.jpg audio.mp4 video.mp4
+
+# A video prepared before the rename to shelfvideo: "tiny" as a .kidsvideo file
+# with a kidsvideo.json header, like the libraries prepared until then.
+mkdir "$RAW/before-rename"
+cp "$OUT/tiny/"{video.mp4,audio.mp4,poster.jpg} "$RAW/before-rename/"
+cp "$OUT/tiny/tiny.mpd" "$RAW/before-rename/Before Rename.mpd"
+printf '{"format":2,"title":"Before Rename"}\n' > "$RAW/before-rename/kidsvideo.json"
+COPYFILE_DISABLE=1 tar --format=ustar -cf "$OUT/Before Rename.kidsvideo" \
+  -C "$RAW/before-rename" kidsvideo.json "Before Rename.mpd" poster.jpg audio.mp4 video.mp4
 
 # Real episodes declare SDR colour (BT.709). Shaka marks such video hdr=SDR,
 # which its default offline track picker drops on P3 screens. Fixtures must
@@ -164,7 +173,7 @@ mv "$OUT/unplayable/tiny.mpd" "$OUT/unplayable/unplayable.mpd"
 sed -i.bak 's/codecs="avc1\.[0-9A-Fa-f]*"/codecs="xyz1.000000"/' "$OUT/unplayable/unplayable.mpd" && rm "$OUT/unplayable/unplayable.mpd.bak"
 grep -q 'codecs="xyz1.000000"' "$OUT/unplayable/unplayable.mpd" \
   || { echo "unplayable fixture: codec not replaced" >&2; exit 1; }
-"$KIDSVIDEO" pack "$OUT/unplayable" >/dev/null
+"$SHELFVIDEO" pack "$OUT/unplayable" >/dev/null
 
 # A film-like manifest: "tiny" whose declared (peak) bitrate is 100x its real
 # one, as with real films. Shaka's own size guess (bitrate x duration) is then
@@ -174,7 +183,7 @@ mv "$OUT/high-peak/tiny.mpd" "$OUT/high-peak/high-peak.mpd"
 perl -pi -e 's/bandwidth="(\d+)"/"bandwidth=\"" . ($1 * 100) . "\""/ge' "$OUT/high-peak/high-peak.mpd"
 cmp -s "$OUT/tiny/tiny.mpd" "$OUT/high-peak/high-peak.mpd" \
   && { echo "high-peak fixture: bandwidth not changed" >&2; exit 1; }
-"$KIDSVIDEO" pack "$OUT/high-peak" >/dev/null
+"$SHELFVIDEO" pack "$OUT/high-peak" >/dev/null
 
 # Size target: at most 540p, video at most 0.7 Mbit/s on average, stereo audio
 # at 64 kbit/s. "episode-like" is 1080p; "surround" has 5.1 audio.
@@ -199,17 +208,17 @@ encoded_with "$OUT/prepared-earlier/video.mp4" 'crf=26.0' \
   || { echo "encoder: prepared-earlier not kept at CRF 26" >&2; exit 1; }
 
 grep -q 'lang="en"' "$OUT/episode-like/episode-like.mpd" \
-  || { echo "kidsvideo prepare did not pick the English audio track" >&2; exit 1; }
+  || { echo "shelfvideo prepare did not pick the English audio track" >&2; exit 1; }
 
 # Raw inputs: already-H.264 (repackage path) and VP9/Opus (re-encode path).
 cp "$RAW/tiny.mp4" "$OUT/raw-h264.mp4"
 "$FFMPEG" -hide_banner -loglevel error -y -i "$RAW/tiny.mp4" \
   -c:v libvpx-vp9 -b:v 0 -crf 40 -deadline realtime -c:a libopus "$OUT/raw-vp9.webm"
 
-# Exercise the re-encode path of kidsvideo prepare too (the destination must exist).
+# Exercise the re-encode path of shelfvideo prepare too (the destination must exist).
 mkdir -p "$OUT/prepared-from-vp9"
 prepare "$OUT/raw-vp9.webm" "$OUT/prepared-from-vp9" >/dev/null
-test -f "$OUT/prepared-from-vp9/raw-vp9.kidsvideo"
+test -f "$OUT/prepared-from-vp9/raw-vp9.shelfvideo"
 
 rm -rf "$RAW"
 echo "fixtures:"; find "$OUT" -type f | sort

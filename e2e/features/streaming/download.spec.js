@@ -14,8 +14,8 @@ import {
 } from '../../support.js';
 
 const shared = () => ({
-  'tiny.kidsvideo': fixtureContainer('tiny'),
-  'medium.kidsvideo': fixtureContainer('medium'),
+  'tiny.shelfvideo': fixtureContainer('tiny'),
+  'medium.shelfvideo': fixtureContainer('medium'),
 });
 
 // Added from Google Drive after Face ID; the first time, the sign-in is due,
@@ -40,7 +40,7 @@ test.describe('Feature: Download a streamed video', () => {
     await test.step('Given "Second" is stored, "tiny" and "medium" are streamed, and "medium" is downloaded', async () => {
       await goto(page, '#/library');
       await seedLibrary('Second');
-      await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
       await download(page, 'medium');
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'true');
     });
@@ -64,7 +64,7 @@ test.describe('Feature: Download a streamed video', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
     });
     await test.step('Then its tile has no button', async () => {
       await expect(item(page, 'medium').getByRole('button')).toHaveCount(0);
@@ -75,7 +75,7 @@ test.describe('Feature: Download a streamed video', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
     });
     await test.step('When I tick it, tap "Download 1", Face ID fails, and I cancel', async () => {
       await selectVideos(page, 'medium');
@@ -92,7 +92,7 @@ test.describe('Feature: Download a streamed video', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
     });
     await test.step('When I download it with Face ID', async () => {
       await download(page, 'medium');
@@ -101,7 +101,7 @@ test.describe('Feature: Download a streamed video', () => {
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'true');
     });
     await test.step('And with Google Drive unreachable, it opens, plays and seeks', async () => {
-      google.dropConnection('medium.kidsvideo');
+      google.dropConnection('medium.shelfvideo');
       await openVideo(page, 'medium');
       await startPlaying(page);
       const box = await page.getByTestId('seek-bar').boundingBox();
@@ -114,7 +114,7 @@ test.describe('Feature: Download a streamed video', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
     });
     await test.step('When I download it', async () => {
       await download(page, 'medium');
@@ -130,10 +130,10 @@ test.describe('Feature: Download a streamed video', () => {
     let release;
     await test.step('Given "medium" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
     });
     await test.step('When I download it and tap Cancel while it downloads', async () => {
-      release = google.holdReads('medium.kidsvideo');
+      release = google.holdReads('medium.shelfvideo');
       await download(page, 'medium');
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'downloading');
       await page.getByTestId('cancel-download-button').tap();
@@ -157,7 +157,7 @@ test.describe('Feature: Download a streamed video', () => {
     await test.step('Given "medium" is streamed and there is room for only half of it', async () => {
       await freeSpace(page, Math.floor(containerSize('medium') / 2));
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
     });
     await test.step('When I download it', async () => {
       await download(page, 'medium');
@@ -172,10 +172,10 @@ test.describe('Feature: Download a streamed video', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" is streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
     });
     await test.step('When the connection to Google Drive drops while it downloads', async () => {
-      google.dropConnection('medium.kidsvideo');
+      google.dropConnection('medium.shelfvideo');
       await download(page, 'medium');
     });
     await test.step('Then the download says the connection was lost, and it is not marked as downloaded', async () => {
@@ -188,7 +188,7 @@ test.describe('Feature: Download a streamed video', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" is streamed and downloaded, and settings is unlocked', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
       await download(page, 'medium');
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'true');
       await page.getByTestId('settings-button').tap();
@@ -203,10 +203,10 @@ test.describe('Feature: Download a streamed video', () => {
     await test.step('Then it is still listed, streamed, and plays from Google Drive', async () => {
       await page.getByTestId('screen-settings').getByTestId('back-button').tap();
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'false');
-      const before = google.bytesRead('medium.kidsvideo');
+      const before = google.bytesRead('medium.shelfvideo');
       await openVideo(page, 'medium');
       await startPlaying(page);
-      await expect.poll(() => google.bytesRead('medium.kidsvideo')).toBeGreaterThan(before);
+      await expect.poll(() => google.bytesRead('medium.shelfvideo')).toBeGreaterThan(before);
     });
   });
 
@@ -214,7 +214,7 @@ test.describe('Feature: Download a streamed video', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" was downloaded, and the browser has since cleared the download', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
       await download(page, 'medium');
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'true');
       await page.evaluate(async () => {
@@ -235,7 +235,7 @@ test.describe('Feature: Download a streamed video', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" is streamed and downloaded', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'medium.shelfvideo');
       await download(page, 'medium');
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'true');
     });
@@ -265,11 +265,11 @@ test.describe('Feature: Download a streamed video', () => {
     let releaseMedium;
     await test.step('Given "tiny" and "medium" are streamed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
     });
     await test.step('When I download "tiny", and "medium" while "tiny" still downloads', async () => {
-      releaseTiny = google.holdReads('tiny.kidsvideo');
-      releaseMedium = google.holdReads('medium.kidsvideo');
+      releaseTiny = google.holdReads('tiny.shelfvideo');
+      releaseMedium = google.holdReads('medium.shelfvideo');
       await download(page, 'tiny');
       await download(page, 'medium');
     });
@@ -304,9 +304,9 @@ test.describe('Feature: Download a streamed video', () => {
       const release = {};
       await test.step('Given "tiny" and "medium" are streamed, and both are downloading, "tiny" started first', async () => {
         await goto(page, '#/library');
-        await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
-        release.tiny = google.holdReads('tiny.kidsvideo');
-        release.medium = google.holdReads('medium.kidsvideo');
+        await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
+        release.tiny = google.holdReads('tiny.shelfvideo');
+        release.medium = google.holdReads('medium.shelfvideo');
         await download(page, 'tiny');
         await expect(item(page, 'tiny')).toHaveAttribute('data-downloaded', 'downloading');
         await download(page, 'medium');
@@ -335,13 +335,13 @@ test.describe('Feature: Download a streamed video', () => {
     let releaseMedium;
     await test.step('Given "tiny" and "medium" are streamed, and "medium" is downloading', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
-      releaseMedium = google.holdReads('medium.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
+      releaseMedium = google.holdReads('medium.shelfvideo');
       await download(page, 'medium');
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'downloading');
     });
     await test.step('When I download "tiny" too and the connection drops for it', async () => {
-      google.dropConnection('tiny.kidsvideo');
+      google.dropConnection('tiny.shelfvideo');
       await download(page, 'tiny');
     });
     await test.step('Then "tiny" says the connection was lost, and "medium" still downloads to the end', async () => {

@@ -1,6 +1,6 @@
 // Feature: Add from a folder in Google Drive — in Google's Picker a folder can
 // be picked too (Google's picker on the iPad takes one item at a time, and a
-// series folder can hold many episodes). The app then lists every .kidsvideo
+// series folder can hold many episodes). The app then lists every .shelfvideo
 // in it, and in its subfolders, in title order, each with a box to tick: all
 // new ones start ticked; titles already in the catalogue are shown, greyed out
 // and can't be ticked. "Untick all" / "Tick all" switches every new one. "Add
@@ -24,18 +24,18 @@ import {
 } from '../../support.js';
 
 const episodes = {
-  'Show - S01E01 - First.kidsvideo': fixtureContainer('Show - S01E01 - First'),
-  'Show - S01E02 - Second.kidsvideo': fixtureContainer('Show - S01E02 - Second'),
-  'Show - S01E03.kidsvideo': fixtureContainer('Show - S01E03'),
-  'Show - S01E10 - Tenth.kidsvideo': fixtureContainer('Show - S01E10 - Tenth'),
-  'tiny.kidsvideo': fixtureContainer('tiny'),
+  'Show - S01E01 - First.shelfvideo': fixtureContainer('Show - S01E01 - First'),
+  'Show - S01E02 - Second.shelfvideo': fixtureContainer('Show - S01E02 - Second'),
+  'Show - S01E03.shelfvideo': fixtureContainer('Show - S01E03'),
+  'Show - S01E10 - Tenth.shelfvideo': fixtureContainer('Show - S01E10 - Tenth'),
+  'tiny.shelfvideo': fixtureContainer('tiny'),
   'notes.txt': fixtureContainer('tiny'),
 };
 
 // The shelf: a "Show" folder with a season subfolder, and an empty folder.
 const folders = {
-  Show: ['Show - S01E01 - First.kidsvideo', 'Show - S01E02 - Second.kidsvideo', 'notes.txt'],
-  'Show/Season 1 extras': ['Show - S01E03.kidsvideo', 'Show - S01E10 - Tenth.kidsvideo'],
+  Show: ['Show - S01E01 - First.shelfvideo', 'Show - S01E02 - Second.shelfvideo', 'notes.txt'],
+  'Show/Season 1 extras': ['Show - S01E03.shelfvideo', 'Show - S01E10 - Tenth.shelfvideo'],
   Empty: [],
 };
 
@@ -60,7 +60,7 @@ async function addFolder(page, google, ...names) {
 }
 
 test.describe('Feature: Add from a folder in Google Drive', () => {
-  test('Scenario: picking a folder lists every .kidsvideo in it and its subfolders, all ticked', async ({ page, setUp }) => {
+  test('Scenario: picking a folder lists every .shelfvideo in it and its subfolders, all ticked', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, episodes, folders);
     await test.step('Given the catalogue is empty', async () => {
       await goto(page, '#/library');
@@ -176,7 +176,7 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
     const google = await fakeGoogle(page, episodes, folders);
     await test.step('Given "Show - S01E01 - First" is already in the catalogue', async () => {
       await goto(page, '#/library');
-      await addFromDrive(page, google, 'Show - S01E01 - First.kidsvideo');
+      await addFromDrive(page, google, 'Show - S01E01 - First.shelfvideo');
       await expect(page.getByTestId('import-status')).toHaveAttribute('data-import', 'done');
     });
     await test.step('When I pick the folder "Show"', async () => {
@@ -196,7 +196,7 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
     });
   });
 
-  test('Scenario: a folder with no .kidsvideo in it says so and adds nothing', async ({ page, setUp }) => {
+  test('Scenario: a folder with no .shelfvideo in it says so and adds nothing', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, episodes, folders);
     await test.step('Given the catalogue is empty', async () => {
       await goto(page, '#/library');
@@ -204,8 +204,8 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
     await test.step('When I pick the folder "Empty"', async () => {
       await addFromDrive(page, google, 'Empty');
     });
-    await test.step('Then it says the folder has no .kidsvideo files, and nothing is added', async () => {
-      await expect(page.getByTestId('import-status')).toHaveText('There are no .kidsvideo files in "Empty".');
+    await test.step('Then it says the folder has no .shelfvideo files, and nothing is added', async () => {
+      await expect(page.getByTestId('import-status')).toHaveText('There are no .shelfvideo files in "Empty".');
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
     });
   });
@@ -215,8 +215,8 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
     await test.step('Given the catalogue is empty', async () => {
       await goto(page, '#/library');
     });
-    await test.step('When I pick the folder "Show" and the file "tiny.kidsvideo" together', async () => {
-      await addFromDrive(page, google, 'Show', 'tiny.kidsvideo');
+    await test.step('When I pick the folder "Show" and the file "tiny.shelfvideo" together', async () => {
+      await addFromDrive(page, google, 'Show', 'tiny.shelfvideo');
     });
     await test.step('Then all 5 are listed together, and "Add 5" adds them', async () => {
       await expect(page.getByTestId('drive-choose-item')).toHaveCount(5);
@@ -227,13 +227,13 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
   });
 
   test('Scenario: videos that cannot be added for the same reason are named together, once', async ({ page, setUp }) => {
-    const broken = 'Show - S01E04 - Broken.kidsvideo'; // a photo renamed to .kidsvideo
+    const broken = 'Show - S01E04 - Broken.shelfvideo'; // a photo renamed to .shelfvideo
     const google = await fakeGoogle(page, { ...episodes, [broken]: fixtureParts('tiny')[3] },
       { ...folders, Show: [...folders.Show, broken] });
-    await test.step('Given two videos in the folder "Show" can no longer be read, and one is not a real .kidsvideo', async () => {
+    await test.step('Given two videos in the folder "Show" can no longer be read, and one is not a real .shelfvideo', async () => {
       await goto(page, '#/library');
-      google.deny('Show - S01E02 - Second.kidsvideo');
-      google.deny('Show - S01E03.kidsvideo');
+      google.deny('Show - S01E02 - Second.shelfvideo');
+      google.deny('Show - S01E03.shelfvideo');
     });
     await test.step('When I pick the folder "Show" and add all 5', async () => {
       await addFolder(page, google, 'Show');
@@ -241,7 +241,7 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
     await test.step('Then the other 2 are added; the shared reason is given once, naming both, and the other failure with its own', async () => {
       await expect(page.getByTestId('import-status')).toHaveText(
         'Added 2 of 5 videos from "Show". Couldn\'t add 2 videos, no access in Google Drive: Show - S01E02 - Second, Show - S01E03.'
-        + ' Couldn\'t add: Show - S01E04 - Broken (Show - S01E04 - Broken.kidsvideo isn\'t a readable .kidsvideo file).',
+        + ' Couldn\'t add: Show - S01E04 - Broken (Show - S01E04 - Broken.shelfvideo isn\'t a readable .shelfvideo file).',
       );
     });
   });
@@ -252,7 +252,7 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
     let release;
     await test.step('Given the folder "Show" is being added, at its second video', async () => {
       await goto(page, '#/library');
-      release = google.holdReads('Show - S01E02 - Second.kidsvideo');
+      release = google.holdReads('Show - S01E02 - Second.shelfvideo');
       await addFolder(page, google, 'Show');
       await expect(page.getByTestId('import-status')).toContainText('Adding 2 of 4');
     });
@@ -280,8 +280,8 @@ test.describe('Feature: Add from a folder in Google Drive', () => {
     const google = await fakeGoogle(page, episodes, folders);
     await test.step('Given the first video of the folder "Show" can no longer be read, and the connection drops at the second', async () => {
       await goto(page, '#/library');
-      google.deny('Show - S01E01 - First.kidsvideo');
-      google.dropConnection('Show - S01E02 - Second.kidsvideo');
+      google.deny('Show - S01E01 - First.shelfvideo');
+      google.dropConnection('Show - S01E02 - Second.shelfvideo');
     });
     await test.step('When I pick the folder "Show" and add all 4', async () => {
       await addFolder(page, google, 'Show');

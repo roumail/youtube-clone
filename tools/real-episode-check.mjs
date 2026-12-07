@@ -2,7 +2,7 @@
 // using the locally installed Google Chrome in a visible window (so it runs on
 // the real display, e.g. a P3 MacBook screen) — the same flow as on the iPad.
 //
-//   node tools/real-episode-check.mjs "<Kids Library>/The Snowy Day.kidsvideo" [app-url]
+//   node tools/real-episode-check.mjs "<Kids Library>/The Snowy Day.shelfvideo" [app-url]   (.kidsvideo works too)
 //
 // app-url: the live site by default. Before a release, the version about to be
 // released, served locally: python3 -m http.server 8765 --bind 127.0.0.1 --directory app
@@ -20,7 +20,7 @@ const folder = process.argv[2];
 const DEFAULT_URL = 'https://kids.rohailtaimour.com/';
 const url = process.argv[3] ?? DEFAULT_URL;
 if (!folder || !fs.existsSync(folder)) {
-  console.error('usage: node tools/real-episode-check.mjs <file.kidsvideo> [app-url]');
+  console.error('usage: node tools/real-episode-check.mjs <file.shelfvideo> [app-url]');
   process.exit(2);
 }
 const files = [folder];

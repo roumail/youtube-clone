@@ -225,11 +225,11 @@ test.describe('Feature: Unlocking with Face ID / Touch ID', () => {
 
   test('Scenario: after Face ID, "Add from Google Drive" waits for "Continue" only when a sign-in is due', async ({ page, faceId }) => {
         const google = await fakeGoogle(page, {
-      'tiny.kidsvideo': fixtureContainer('tiny'), 'medium.kidsvideo': fixtureContainer('medium'),
+      'tiny.shelfvideo': fixtureContainer('tiny'), 'medium.shelfvideo': fixtureContainer('medium'),
     });
     await test.step('Given Face ID is set up, and I am not signed in to Google', async () => {
       await setUp(page);
-      await google.willPick('tiny.kidsvideo');
+      await google.willPick('tiny.shelfvideo');
     });
     await test.step('When I tap "Add from Google Drive" and pass Face ID', async () => {
       await page.getByTestId('add-from-drive-button').click();
@@ -242,7 +242,7 @@ test.describe('Feature: Unlocking with Face ID / Touch ID', () => {
       expect(await google.signIns()).toBe(1);
     });
     await test.step('And signed in now, adding again needs no "Continue"', async () => {
-      await google.willPick('medium.kidsvideo');
+      await google.willPick('medium.shelfvideo');
       await page.getByTestId('add-from-drive-button').click();
       await expect(page.getByTestId('import-status').filter({ hasText: 'Added "medium".' })).toBeVisible();
       await expect(continueButton(page)).toBeHidden();

@@ -3,7 +3,9 @@
 A one-time setup per installation of the app (the site and its GitHub repo),
 about 20 minutes, in a browser on the Mac. It lets the devices add and stream
 videos from the **shelf**: the Google Drive folder (normally "Kids Library")
-that holds the prepared `.kidsvideo` files (see `tools/README.md`). Until it's
+that holds the prepared `.shelfvideo` files (prepared with shelfvideo:
+https://github.com/roumail/shelfvideo, whose `docs/shelf-setup.md` is the same
+setup for any app). Until it's
 done, "Add from Google Drive" stays hidden and everything else works.
 
 The devices sign in with a **device account**: a separate, regular (adult, not
@@ -54,7 +56,7 @@ folder) and nothing else. The Google project lives on that account too.
    video". Add from Google Drive → Face ID → Continue → sign in as the device account. The
    first time, Google says it "hasn't verified this app" (it stays in Testing):
    Continue, then allow "See and download all your Google Drive files". Then
-   Shared with me (or the shortcut) → pick `.kidsvideo` files or a folder. If
+   Shared with me (or the shortcut) → pick `.shelfvideo` files or a folder. If
    the sign-in window doesn't open after Continue, check Settings → Safari → Block Pop-ups, or
    try from the site in a Safari tab.
 
