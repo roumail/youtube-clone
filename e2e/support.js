@@ -453,10 +453,14 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
             if (key === 'setSelectFolderEnabled' && args[0]) window.__fakeGoogle.foldersSelectable = true;
           });
         },
+        // As in Google's Picker, only one item can be picked unless the
+        // Picker was built with enableFeature(Feature.MULTISELECT_ENABLED).
         PickerBuilder: function PickerBuilder() {
           let callback;
+          let multiselect = false;
           return chainable((key, args) => {
             if (key === 'setCallback') [callback] = args;
+            if (key === 'enableFeature' && args[0] === 'multiselect') multiselect = true;
             if (key === 'setAppId') [window.__fakeGoogle.appId] = args;
             if (key !== 'build') return undefined;
             return { setVisible: (visible) => {
@@ -466,7 +470,7 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
                 ...docs.filter((d) => names.includes(d.name)),
                 ...(foldersSelectable ? topFolders.filter((f) => names.includes(f.name))
                   .map((f) => ({ ...f, mimeType: 'application/vnd.google-apps.folder' })) : []),
-              ];
+              ].slice(0, multiselect ? undefined : 1);
               Promise.resolve().then(() => callback(picked.length
                 ? { action: 'picked', docs: picked }
                 : { action: 'cancel', docs: [] }));
