@@ -1,4 +1,6 @@
-// The player: Shaka on our own <video>, custom controls only.
+// The player: the shelfvideo reader on our own <video>, custom controls only.
+import { attach } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
+
 // Pause is free; playback only ever starts through allowPlay() (after unlocking).
 // Anything else that starts playback (script, OS media keys, browser quirks)
 // is paused immediately.
@@ -47,26 +49,17 @@ export function initPlayer(videoEl, changed) {
   });
 }
 
-async function shakaPlayer() {
-  if (!player) {
-    player = new shaka.Player();
-    await player.attach(video);
-  }
-  return player;
-}
-
-// Load into Shaka, paused at 0:00; uriFor() gives what to load. True if loaded.
+// Load paused at 0:00; uriFor() gives what to load (a stored video's offline
+// URI, or a streamed video's byte source). True if loaded.
 // Leaving the video meanwhile, or failing, gives a falsy result.
 async function load(offlineUri, uriFor) {
   await closing;
   if (playerState.offlineUri !== offlineUri) return;
   try {
-    const p = await shakaPlayer();
+    player ??= attach(video);
     // Leaving the video meanwhile makes Shaka stop this load (it throws), so a
     // finished load is always for the video still open.
-    await p.load(await uriFor(), 0);
-    video.pause();
-    video.currentTime = 0;
+    await player.load(await uriFor());
     return true;
   } catch (e) {
     // Opening can fail after the viewer has already left this video; only a race

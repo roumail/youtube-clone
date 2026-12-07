@@ -9,7 +9,7 @@ import { driveInfo } from './drive.js';
 import { addStreamed } from './library.js';
 import { saveStreamed, hideStreamed } from './streamed.js';
 import { state, refreshLibrary, streamsNow } from './state.js';
-import { CONTAINER_EXT } from './local-scheme.js';
+import { titleOf } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
 
 // Drive's answers for one pass, each file or folder asked once.
 function asking() {
@@ -43,7 +43,7 @@ async function follow(c, ask, myDrive) {
   await saveStreamed({
     offlineUri: c.offlineUri,
     file: { ...c.file, name: info.name },
-    appMetadata: { ...c.appMetadata, title: info.name.slice(0, -CONTAINER_EXT.length) },
+    appMetadata: { ...c.appMetadata, title: titleOf(info.name) },
     folder: shelf.at(-2)?.name ?? null,
   });
   return false;

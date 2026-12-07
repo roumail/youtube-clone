@@ -3,12 +3,12 @@
 // and what all parts share are in state.js; adding (adding.js), downloads
 // (downloads.js), the selection bar (selection.js) and the progress rows
 // (jobs.js) have their own modules.
-import { installLocalScheme, pickedSource } from './local-scheme.js';
+import { fileSource, readHeader } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
 import {
   initDrive, pickFromDrive, signedIn, signInEnds, driveSource, whenSignedIn, signOut,
 } from './drive.js';
 import * as unlock from './unlock.js';
-import { importVideo, streamUri } from './library.js';
+import { importVideo } from './library.js';
 import { followShelf } from './shelf.js';
 import {
   playerState, initPlayer, openVideo, closeVideo, requestPlay, cancelPlay, allowPlay, pause,
@@ -471,14 +471,16 @@ function watchSignIn() {
   }
 }
 
-// What the player loads for a streamed video: its parts, read from Google
-// Drive, once the sign-in started by the opening tap (if any) is done.
+// What the player loads for a streamed video: its file in Google Drive, its
+// header read first, once the sign-in started by the opening tap (if any) is done.
 async function streamFrom(entry, signing) {
   try {
     await signing;
     // The sign-in's check may have found this video gone (and closed it).
     if (!state.library.some((c) => c.offlineUri === entry.offlineUri)) throw new Error('gone from Google Drive');
-    return await streamUri(driveSource(entry.file));
+    const source = driveSource(entry.file);
+    await readHeader(source);
+    return source;
   } catch (e) {
     if (e.notFound) await hideGoneFromDrive();
     throw Object.assign(e, {
@@ -586,8 +588,6 @@ async function showVersion() {
 }
 
 async function boot() {
-  shaka.polyfill.installAll();
-  installLocalScheme();
 
   $('add-video-button').addEventListener('click', () => askUnlock('import'));
   $('settings-button').addEventListener('click', () => go('#/settings'));
@@ -603,7 +603,7 @@ async function boot() {
   $('import-input').addEventListener('change', (event) => {
     const files = [...event.target.files];
     event.target.value = '';
-    importItems(files, pickedSource, importVideo);
+    importItems(files, fileSource, importVideo);
   });
   $('add-from-drive-button').addEventListener('click', () => askUnlock('drive'));
   $('sign-out-google-button').addEventListener('click', () => { signOut(); update(); });

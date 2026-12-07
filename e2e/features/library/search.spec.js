@@ -143,10 +143,10 @@ test.describe('Feature: Search the library', () => {
   });
 
   test('Scenario: a streamed video that is also downloaded is listed once', async ({ page, setUp }) => {
-    const google = await fakeGoogle(page, { 'medium.kidsvideo': fixtureContainer('medium') });
+    const google = await fakeGoogle(page, { 'medium.shelfvideo': fixtureContainer('medium') });
     await test.step('Given "medium" is streamed from Google Drive and downloaded', async () => {
       await goto(page, '#/library');
-      await google.willPick('medium.kidsvideo');
+      await google.willPick('medium.shelfvideo');
       await page.getByTestId('add-from-drive-button').click();
       await tapContinue(page); // the first Google sign-in
       const medium = items(page).filter({ hasText: 'medium' });

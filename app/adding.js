@@ -1,7 +1,7 @@
 // Adding videos: files picked on the device (stored: importVideo) or in Google
 // Drive (streamed: addFromShelf), one or several, and a picked Drive folder's
 // videos to choose from.
-import { CONTAINER_EXT } from './local-scheme.js';
+import { isContainer, titleOf } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
 import { listFolder, FOLDER } from './drive.js';
 import { addFromShelf } from './shelf.js';
 import { state, $, update, refreshLibrary } from './state.js';
@@ -15,11 +15,11 @@ async function importSeveral(items, sourceOf, add) {
   const failed = [];
   const job = startJob(`Adding ${total} videos…`);
   for (const [i, item] of items.entries()) {
-    if (!item.name.toLowerCase().endsWith(CONTAINER_EXT)) {
-      failed.push(`${item.name} (not a ${CONTAINER_EXT} file)`);
+    if (!isContainer(item.name)) {
+      failed.push(`${item.name} (not a .shelfvideo file)`);
       continue;
     }
-    const name = item.name.slice(0, -CONTAINER_EXT.length);
+    const name = titleOf(item.name);
     Object.assign(job, { progress: 0, message: `Adding ${i + 1} of ${total}: ${name}…` });
     update();
     try {
@@ -37,7 +37,7 @@ async function importSeveral(items, sourceOf, add) {
 }
 
 // Picked in Google Drive: files alone are added as streamed. With a folder,
-// every .kidsvideo in it and its subfolders (and any files picked with it) is
+// every video in it and its subfolders (and any files picked with it) is
 // listed to choose from: new ones ticked, titles already there greyed out.
 export async function addFromDrive(docs, sourceOf) {
   const folders = docs.filter((d) => d.mimeType === FOLDER);
@@ -53,11 +53,11 @@ export async function addFromDrive(docs, sourceOf) {
       return endJob(job, 'error', `Couldn't add the folder "${folder.name}": ${e.message}`);
     }
   }
-  if (!found.length) return endJob(job, 'error', `There are no .kidsvideo files in "${folders[0].name}".`);
+  if (!found.length) return endJob(job, 'error', `There are no .shelfvideo files in "${folders[0].name}".`);
   state.jobs = state.jobs.filter((j) => j !== job); // the list takes over
   const titles = new Set(state.library.map((c) => c.appMetadata.title));
   const items = found.map((doc) => {
-    const name = doc.name.slice(0, -CONTAINER_EXT.length);
+    const name = titleOf(doc.name);
     return { doc, name, inLibrary: titles.has(name), ticked: !titles.has(name) };
   }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const one = docs.length === 1;

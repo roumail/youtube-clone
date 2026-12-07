@@ -1,13 +1,13 @@
 // Feature: Add a video — behind Face ID; then "Continue" opens the file picker
-// (it must open within a tap: unlock.spec.js); pick the video's one .kidsvideo file.
+// (it must open within a tap: unlock.spec.js); pick the video's one .shelfvideo file.
 // The title is the .mpd file name.
 import { readFileSync } from 'node:fs';
 import {
-  test, expect, goto, expectPlaying, fixtureContainer, fixtureParts, tapContinue, openVideo, startPlaying,
+  test, expect, goto, appReady, expectPlaying, fixtureContainer, fixtureBeforeRename, fixtureParts, tapContinue, openVideo, startPlaying,
 } from '../../support.js';
 
 test.describe('Feature: Add a video', () => {
-  test('Scenario: Face ID, Continue, pick the .kidsvideo, it appears in the library @ipad', async ({ page, setUp }) => {
+  test('Scenario: Face ID, Continue, pick the .shelfvideo, it appears in the library @ipad', async ({ page, setUp }) => {
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
@@ -19,7 +19,7 @@ test.describe('Feature: Add a video', () => {
       await expect(page.getByTestId('unlock-prompt')).toHaveAttribute('data-mode', 'continue');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I tap "Continue" and pick "tiny.kidsvideo"', async () => {
+    await test.step('When I tap "Continue" and pick "tiny.shelfvideo"', async () => {
       await tapContinue(page);
       await (await chooser).setFiles([fixtureContainer('tiny')]);
     });
@@ -85,19 +85,19 @@ test.describe('Feature: Add a video', () => {
     });
   });
 
-  test('Scenario: loose parts instead of the .kidsvideo file are refused', async ({ page, setUp }) => {
+  test('Scenario: loose parts instead of the .shelfvideo file are refused', async ({ page, setUp }) => {
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I pick the 4 loose parts of "tiny" instead of its .kidsvideo', async () => {
+    await test.step('When I pick the 4 loose parts of "tiny" instead of its .shelfvideo', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles(fixtureParts('tiny'));
     });
-    await test.step('Then the import says to pick the .kidsvideo file, and nothing is added', async () => {
+    await test.step('Then the import says to pick the .shelfvideo file, and nothing is added', async () => {
       await expect(page.getByTestId('import-status')).toHaveAttribute('data-import', 'error');
-      await expect(page.getByTestId('import-status')).toContainText('.kidsvideo');
+      await expect(page.getByTestId('import-status')).toContainText('.shelfvideo');
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
     });
   });
@@ -126,10 +126,10 @@ test.describe('Feature: Add a video', () => {
     await test.step('Given the library is shown', async () => {
       await goto(page, '#/library');
     });
-    await test.step('Then it says to pick the .kidsvideo file', async () => {
+    await test.step('Then it says to pick the .shelfvideo file', async () => {
       const help = page.getByTestId('import-help');
       await expect(help).toBeVisible();
-      for (const name of ['.kidsvideo']) {
+      for (const name of ['.shelfvideo']) {
         await expect(help).toContainText(name);
       }
     });
@@ -152,12 +152,12 @@ test.describe('Feature: Add a video', () => {
     });
   });
 
-  test('Scenario: a .kidsvideo with a missing part is rejected and adds nothing', async ({ page, setUp }) => {
+  test('Scenario: a .shelfvideo with a missing part is rejected and adds nothing', async ({ page, setUp }) => {
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I pick "broken-missing-audio.kidsvideo" (no audio.mp4 inside)', async () => {
+    await test.step('When I pick "broken-missing-audio.shelfvideo" (no audio.mp4 inside)', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles([fixtureContainer('broken-missing-audio')]);
@@ -175,7 +175,7 @@ test.describe('Feature: Add a video', () => {
       await seedLibrary('tiny');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I add "tiny.kidsvideo" again', async () => {
+    await test.step('When I add "tiny.shelfvideo" again', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles([fixtureContainer('tiny')]);
@@ -188,7 +188,7 @@ test.describe('Feature: Add a video', () => {
     });
   });
 
-  test('Scenario: a single file that is not a .kidsvideo is refused by name', async ({ page, setUp }) => {
+  test('Scenario: a single file that is not a .shelfvideo is refused by name', async ({ page, setUp }) => {
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
     });
@@ -198,21 +198,21 @@ test.describe('Feature: Add a video', () => {
       await tapContinue(page);
       await (await chooser).setFiles([fixtureParts('tiny')[1]]);
     });
-    await test.step('Then the import says video.mp4 isn\'t a .kidsvideo file, and nothing is added', async () => {
+    await test.step('Then the import says video.mp4 isn\'t a .shelfvideo file, and nothing is added', async () => {
       await expect(page.getByTestId('import-status')).toHaveAttribute('data-import', 'error');
-      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: video.mp4 isn't a .kidsvideo file");
+      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: video.mp4 isn't a .shelfvideo file");
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
     });
   });
 
-  // 95 bytes: the longest title tools/kidsvideo accepts.
+  // 95 bytes: the longest title shelfvideo accepts.
   test('Scenario: a video with the longest allowed title adds and plays', async ({ page, setUp }) => {
     const title = 'The Longest Title Allowed - A Tale About Many Long Words That Keeps Going Until It Finally Ends';
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step(`When I add "${title}.kidsvideo"`, async () => {
+    await test.step(`When I add "${title}.shelfvideo"`, async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles([fixtureContainer(title)]);
@@ -228,13 +228,34 @@ test.describe('Feature: Add a video', () => {
     });
   });
 
+  test('Scenario: a .kidsvideo prepared before the rename to shelfvideo adds and plays', async ({ page, setUp }) => {
+    await test.step('Given the library is empty', async () => {
+      await goto(page, '#/library');
+    });
+    const chooser = page.waitForEvent('filechooser');
+    await test.step('When I add "Before Rename.kidsvideo", with its kidsvideo.json header', async () => {
+      await page.getByTestId('add-video-button').click();
+      await tapContinue(page);
+      await (await chooser).setFiles([fixtureBeforeRename()]);
+    });
+    await test.step('Then it is listed as "Before Rename"', async () => {
+      await expect(page.getByTestId('import-status')).toHaveAttribute('data-import', 'done');
+      await expect(page.getByTestId('library-item').filter({ hasText: 'Before Rename' })).toBeVisible();
+    });
+    await test.step('And it plays after play and Face ID', async () => {
+      await page.getByTestId('library-item').filter({ hasText: 'Before Rename' }).click();
+      await page.getByTestId('play-button').click();
+      await expectPlaying(page);
+    });
+  });
+
   test('Scenario: a video whose title has accents adds under that title and plays', async ({ page, setUp }) => {
     const title = 'Petit Ours Brun - Le café de Noël';
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step(`When I add "${title}.kidsvideo"`, async () => {
+    await test.step(`When I add "${title}.shelfvideo"`, async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles([fixtureContainer(title)]);
@@ -250,29 +271,29 @@ test.describe('Feature: Add a video', () => {
     });
   });
 
-  test('Scenario: a renamed file that is not really a .kidsvideo is refused', async ({ page, setUp }) => {
+  test('Scenario: a renamed file that is not really a .shelfvideo is refused', async ({ page, setUp }) => {
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I pick "photo.kidsvideo" (a photo renamed to .kidsvideo)', async () => {
+    await test.step('When I pick "photo.shelfvideo" (a photo renamed to .shelfvideo)', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
-      await (await chooser).setFiles([{ name: 'photo.kidsvideo', mimeType: 'application/octet-stream', buffer: readFileSync(fixtureParts('tiny')[3]) }]);
+      await (await chooser).setFiles([{ name: 'photo.shelfvideo', mimeType: 'application/octet-stream', buffer: readFileSync(fixtureParts('tiny')[3]) }]);
     });
-    await test.step('Then the import says it is not a readable .kidsvideo file, and nothing is added', async () => {
+    await test.step('Then the import says it is not a readable .shelfvideo file, and nothing is added', async () => {
       await expect(page.getByTestId('import-status')).toHaveAttribute('data-import', 'error');
-      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: photo.kidsvideo isn't a readable .kidsvideo file");
+      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: photo.shelfvideo isn't a readable .shelfvideo file");
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
     });
   });
 
-  test('Scenario: a .kidsvideo without its manifest is refused', async ({ page, setUp }) => {
+  test('Scenario: a .shelfvideo without its manifest is refused', async ({ page, setUp }) => {
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I pick "no-manifest.kidsvideo" (video, audio and poster, but no .mpd)', async () => {
+    await test.step('When I pick "no-manifest.shelfvideo" (video, audio and poster, but no .mpd)', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles([fixtureContainer('no-manifest')]);
@@ -299,7 +320,7 @@ test.describe('Feature: Add a video', () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I add "medium.kidsvideo"', async () => {
+    await test.step('When I add "medium.shelfvideo"', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles([fixtureContainer('medium')]);
@@ -309,6 +330,7 @@ test.describe('Feature: Add a video', () => {
     });
     await test.step('And nothing of "medium" is left on the device, even half-stored', async () => {
       await page.reload();
+      await appReady(page);
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
       expect(await page.evaluate(async () => {
         const storage = new shaka.offline.Storage();
@@ -317,18 +339,18 @@ test.describe('Feature: Add a video', () => {
     });
   });
 
-  test('Scenario: a .kidsvideo made by the older tools is refused, asking to prepare it again', async ({ page, setUp }) => {
+  test('Scenario: a .shelfvideo made by the older tools is refused, asking to prepare it again', async ({ page, setUp }) => {
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I pick "old-format.kidsvideo" (made before format 2: no kidsvideo.json inside)', async () => {
+    await test.step('When I pick "old-format.shelfvideo" (made before format 2: no header inside)', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles([fixtureContainer('old-format')]);
     });
     await test.step('Then the import says to prepare it again, and nothing is added', async () => {
-      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: old-format.kidsvideo was made by an older version of the tools: prepare it again");
+      await expect(page.getByTestId('import-status')).toHaveText("Couldn't add the video: old-format.shelfvideo was made by an older version of the tools: prepare it again");
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
     });
   });

@@ -16,8 +16,8 @@ import {
 } from '../../support.js';
 
 const shared = () => ({
-  'tiny.kidsvideo': fixtureContainer('tiny'),
-  'medium.kidsvideo': fixtureContainer('medium'),
+  'tiny.shelfvideo': fixtureContainer('tiny'),
+  'medium.shelfvideo': fixtureContainer('medium'),
 });
 
 async function streamFromDrive(page, google, ...names) {
@@ -34,7 +34,7 @@ const noLonger = (page) => page.getByTestId('import-status').filter({ hasText: '
 // Streams "tiny" and "medium", then lets the sign-in run out (and the rows clear).
 async function streamBothAnHourAgo(page, google) {
   await goto(page, '#/library');
-  await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
+  await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
   await page.clock.fastForward('01:00:00');
 }
 
@@ -46,8 +46,8 @@ test.describe('Feature: Videos gone from Google Drive', () => {
       await streamBothAnHourAgo(page, google);
     });
     await test.step('When both are deleted from Google Drive, and I open "tiny"', async () => {
-      google.delete('tiny.kidsvideo');
-      google.delete('medium.kidsvideo');
+      google.delete('tiny.shelfvideo');
+      google.delete('medium.shelfvideo');
       await item(page, 'tiny').tap();
     });
     await test.step('Then, after signing in, I am back in the library, which says "tiny" is no longer in Google Drive', async () => {
@@ -65,10 +65,10 @@ test.describe('Feature: Videos gone from Google Drive', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" and "medium" are streamed (signed in)', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
     });
     await test.step('When "tiny" is deleted from Google Drive, and I open it', async () => {
-      google.delete('tiny.kidsvideo');
+      google.delete('tiny.shelfvideo');
       await item(page, 'tiny').tap();
     });
     await test.step('Then I am back in the library, which says "tiny" is no longer in Google Drive', async () => {
@@ -87,7 +87,7 @@ test.describe('Feature: Videos gone from Google Drive', () => {
       await streamBothAnHourAgo(page, google);
     });
     await test.step('When "medium" is moved to Google Drive\'s trash, and I open "tiny"', async () => {
-      google.trash('medium.kidsvideo');
+      google.trash('medium.shelfvideo');
       await item(page, 'tiny').tap();
     });
     await test.step('Then "tiny" opens as usual', async () => {
@@ -107,7 +107,7 @@ test.describe('Feature: Videos gone from Google Drive', () => {
       await streamBothAnHourAgo(page, google);
     });
     await test.step('When "medium" is deleted from Google Drive, and I tap "Add from Google Drive", sign in and close the picker', async () => {
-      google.delete('medium.kidsvideo');
+      google.delete('medium.shelfvideo');
       await google.willPick();
       await page.getByTestId('add-from-drive-button').click();
       await tapContinue(page);
@@ -123,13 +123,13 @@ test.describe('Feature: Videos gone from Google Drive', () => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" and "medium" are streamed and "medium" is downloaded, and an hour has passed', async () => {
       await goto(page, '#/library');
-      await streamFromDrive(page, google, 'tiny.kidsvideo', 'medium.kidsvideo');
+      await streamFromDrive(page, google, 'tiny.shelfvideo', 'medium.shelfvideo');
       await downloadVideos(page, 'medium');
       await expect(item(page, 'medium')).toHaveAttribute('data-downloaded', 'true');
       await page.clock.fastForward('01:00:00');
     });
     await test.step('When "medium" is deleted from Google Drive, and I open "tiny" (signing in)', async () => {
-      google.delete('medium.kidsvideo');
+      google.delete('medium.shelfvideo');
       await item(page, 'tiny').tap();
       await expect(playerState(page)).toHaveAttribute('data-state', 'paused');
     });
@@ -146,7 +146,7 @@ test.describe('Feature: Videos gone from Google Drive', () => {
       await streamBothAnHourAgo(page, google);
     });
     await test.step('When the connection drops for "medium", and I open "tiny" (signing in)', async () => {
-      google.dropConnection('medium.kidsvideo');
+      google.dropConnection('medium.shelfvideo');
       await item(page, 'tiny').tap();
       await expect(playerState(page)).toHaveAttribute('data-state', 'paused');
     });

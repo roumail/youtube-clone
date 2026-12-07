@@ -1,4 +1,4 @@
-// Feature: Add several videos in one go — pick a whole season's .kidsvideo
+// Feature: Add several videos in one go — pick a whole season's .shelfvideo
 // files at once; they're imported one after another with progress.
 import { test, expect, goto, fixtureContainer, fixtureParts, tapContinue } from '../../support.js';
 
@@ -10,7 +10,7 @@ test.describe('Feature: Add several videos in one go', () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I pick the 3 .kidsvideo files of a season at once', async () => {
+    await test.step('When I pick the 3 .shelfvideo files of a season at once', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles(SEASON.map(fixtureContainer));
@@ -29,7 +29,7 @@ test.describe('Feature: Add several videos in one go', () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I pick "tiny.kidsvideo", "broken-missing-audio.kidsvideo" and "medium.kidsvideo"', async () => {
+    await test.step('When I pick "tiny.shelfvideo", "broken-missing-audio.shelfvideo" and "medium.shelfvideo"', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles(['tiny', 'broken-missing-audio', 'medium'].map(fixtureContainer));
@@ -42,17 +42,17 @@ test.describe('Feature: Add several videos in one go', () => {
     });
   });
 
-  test('Scenario: anything that is not a .kidsvideo is refused by name, the rest are added', async ({ page, setUp }) => {
+  test('Scenario: anything that is not a .shelfvideo is refused by name, the rest are added', async ({ page, setUp }) => {
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
     });
     const chooser = page.waitForEvent('filechooser');
-    await test.step('When I pick "tiny.kidsvideo" together with a loose "video.mp4"', async () => {
+    await test.step('When I pick "tiny.shelfvideo" together with a loose "video.mp4"', async () => {
       await page.getByTestId('add-video-button').click();
       await tapContinue(page);
       await (await chooser).setFiles([fixtureContainer('tiny'), fixtureParts('medium')[1]]);
     });
-    await test.step('Then "tiny" is added and video.mp4 is reported as not a .kidsvideo', async () => {
+    await test.step('Then "tiny" is added and video.mp4 is reported as not a .shelfvideo', async () => {
       await expect(page.getByTestId('import-status')).toContainText('video.mp4');
       await expect(page.getByTestId('library-item').filter({ hasText: 'tiny' })).toBeVisible();
     });
