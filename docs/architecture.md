@@ -21,15 +21,14 @@ segments in IndexedDB and plays them through Media Source Extensions
 blow-up on iOS 15, broken playback on iOS 17.4.1, crashes with 100–500 MB
 files). It's production-grade, so nothing is hand-rolled on the storage side.
 A streamed video goes through the same player, reading byte ranges of its
-`.kidsvideo` straight from Google Drive as it plays.
+file straight from Google Drive as it plays. The app reaches Shaka only through
+the shelfvideo reader (vendored in `app/vendor/`), which reads the file format.
 
 **Each video is prepared once on the Mac**, or on any computer with Docker
-(Shaka plays DASH, not plain `.mp4`), into one `.kidsvideo` file on the shelf,
-so the iPad and iPhone never process anything. Tools: the pinned Shaka Packager
-binary (repackages without re-encoding) and ffmpeg (re-encodes whatever is above
-the size target of 540p, 0.7 Mbit/s and 64 kbit/s stereo audio, and grabs the
-poster); the Go tool `tools/kidsvideo` drives them and packs the file. No
-Python anywhere.
+(Shaka plays DASH, not plain `.mp4`), into one `.shelfvideo` file on the shelf,
+so the iPad and iPhone never process anything. Preparing is shelfvideo's job
+(https://github.com/roumail/shelfvideo): its tool and published image, shared
+with other apps. `.kidsvideo` files prepared before the rename still play.
 
 **Stack:** plain HTML, CSS and JavaScript modules, no framework, no build step.
 The only app dependency is the vendored, pinned Shaka Player in `app/vendor/`.

@@ -2,7 +2,8 @@
 
 A video library for a family's Mac, iPad and iPhone, unlocked by a parent's
 Face ID or Touch ID: an installable web app (PWA). Videos are prepared once on
-the Mac into `.kidsvideo` files. Pausing is free; playing needs Face ID every
+the Mac into `.shelfvideo` files (with shelfvideo; `.kidsvideo` files prepared
+before the rename work too). Pausing is free; playing needs Face ID every
 time; nothing plays by itself, except the next video of a playlist a parent
 started.
 
@@ -33,9 +34,9 @@ Each video in a catalogue is either:
   and is unlocked with that device's Face ID or Touch ID (see Unlocking below).
 - **Streaming from Google Drive:** "Add from Google Drive" (behind Face ID) signs
   in to Google and opens Google's file picker, including "Shared with me". Pick
-  `.kidsvideo` files or a whole folder (on the iPad Google's picker takes one
+  `.shelfvideo` files or a whole folder (on the iPad Google's picker takes one
   item at a time, so pick a folder to add several): a folder lists every
-  `.kidsvideo` in it and its subfolders, the new ones ticked and the ones
+  `.shelfvideo` in it and its subfolders, the new ones ticked and the ones
   already there greyed out; untick what you don't want and tap Add, so picking
   it again later adds only new episodes. They're added as streamed: only their title and
   poster are read. The app only reads Google Drive (read-only permission), and
@@ -59,7 +60,7 @@ Each video in a catalogue is either:
   device account has approved the app, renewing asks nothing: Google's window
   opens and closes by itself.
 - **Storing a video on the iPad or iPhone** (to watch offline): AirDrop its
-  `.kidsvideo` from the Mac (it lands in Files → Downloads), or download it from
+  `.shelfvideo` from the Mac (it lands in Files → Downloads), or download it from
   Google Drive into Files. In the app: Add video → Face ID → Continue → pick it there. Then
   delete it from Downloads: the app keeps its own copy, so leaving it there
   stores the video twice.
