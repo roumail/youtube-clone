@@ -3,7 +3,7 @@
 // Picker, and a byte source that reads ranges of a file with the current token.
 // Set up only when the deploy wrote google.json (the client ID and Picker API
 // key); otherwise "Add from Google Drive" stays hidden.
-import { requireContainerName } from './local-scheme.js';
+import { isContainer, requireContainer } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 export const FOLDER = 'application/vnd.google-apps.folder';
@@ -125,7 +125,7 @@ export async function driveInfo(id) {
 }
 
 /**
- * The .kidsvideo files in a Drive folder and its subfolders, as Picker-like
+ * The videos in a Drive folder and its subfolders, as Picker-like
  * docs ({ id, name, sizeBytes }); other files are left out.
  */
 export async function listFolder(folder) {
@@ -138,7 +138,7 @@ export async function listFolder(folder) {
     const page = await (await driveFetch(url, folder.name, {})).json();
     for (const f of page.files) {
       if (f.mimeType === FOLDER) found.push(...await listFolder(f));
-      else if (f.name.toLowerCase().endsWith('.kidsvideo')) found.push({ id: f.id, name: f.name, sizeBytes: f.size });
+      else if (isContainer(f.name)) found.push({ id: f.id, name: f.name, sizeBytes: f.size });
     }
     pageToken = page.nextPageToken;
   } while (pageToken);
@@ -157,7 +157,7 @@ function openPicker(onPicked) {
     .setCallback((data) => {
       if (data.action !== picker.Action.PICKED) return;
       onPicked(data.docs, (doc) => {
-        requireContainerName(doc.name);
+        requireContainer(doc.name);
         return driveSource({ id: doc.id, name: doc.name, size: Number(doc.sizeBytes) });
       });
     })
