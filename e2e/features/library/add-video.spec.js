@@ -3,7 +3,7 @@
 // The title is the .mpd file name.
 import { readFileSync } from 'node:fs';
 import {
-  test, expect, goto, expectPlaying, fixtureContainer, fixtureBeforeRename, fixtureParts, tapContinue, openVideo, startPlaying,
+  test, expect, goto, appReady, expectPlaying, fixtureContainer, fixtureBeforeRename, fixtureParts, tapContinue, openVideo, startPlaying,
 } from '../../support.js';
 
 test.describe('Feature: Add a video', () => {
@@ -330,6 +330,7 @@ test.describe('Feature: Add a video', () => {
     });
     await test.step('And nothing of "medium" is left on the device, even half-stored', async () => {
       await page.reload();
+      await appReady(page);
       await expect(page.getByTestId('screen-library')).toHaveAttribute('data-state', 'empty');
       expect(await page.evaluate(async () => {
         const storage = new shaka.offline.Storage();
