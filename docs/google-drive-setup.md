@@ -23,7 +23,7 @@ folder) and nothing else. The Google project lives on that account too.
    folder → Organize → Add shortcut to My Drive.
 4. **Google Cloud project:** console.cloud.google.com → New project (no
    organization, no billing). APIs & Services → Library → enable **Google Drive
-   API** and **Google Picker API**.
+   API**.
 5. **Consent screen:** APIs & Services → OAuth consent screen → Get started.
    App name and support email (the device account); Audience: External. Under
    Branding: home page = the app's address, authorized domain = its domain.
@@ -31,41 +31,30 @@ folder) and nothing else. The Google project lives on that account too.
    (a restricted scope; if it isn't in the list, paste it under "Manually add
    scopes"), then Update and Save. Audience → Test users: add the device
    account, and leave the app in Testing: test users need no Google review.
-6. **Credentials** (APIs & Services → Credentials → Create credentials):
-   - **OAuth client ID:** Web application. Authorized JavaScript origins: the
-     site's origin only, for example `https://www.example.com` (no path, no
-     trailing slash). No redirect URIs. The app doesn't use the client secret.
-   - **API key:** then Edit it. Application restrictions: Websites →
-     `https://www.example.com/*` (your site). API restrictions: only Google
-     Picker API.
-7. **Put two values in GitHub** (repo → Settings → Secrets and variables →
+6. **Credentials** (APIs & Services → Credentials → Create credentials →
+   **OAuth client ID**): Web application. Authorized JavaScript origins: the
+   site's origin only, for example `https://www.example.com` (no path, no
+   trailing slash). No redirect URIs. The app doesn't use the client secret,
+   and needs no API key.
+7. **Put the client ID in GitHub** (repo → Settings → Secrets and variables →
    Actions), then redeploy the latest release (Actions → Deploy → Run workflow
-   with its tag) so the site serves them:
+   with its tag) so the site serves it:
 
    | Name | Where | Where to find it | Looks like |
    |---|---|---|---|
    | `GOOGLE_CLIENT_ID` | Variables | Credentials → OAuth 2.0 Client IDs → your client | `123456789012-abc123….apps.googleusercontent.com` |
-   | `GOOGLE_API_KEY` | Secrets | Credentials → API keys → your key → Show key | `AIza` + 35 letters, digits, `-` and `_` |
 
-   The client ID is public by design (its leading digits, the project number,
-   are what the Picker needs, so there's nothing else to copy). The API key is
-   served to the browser too, but keep its only copies in GitHub and the Cloud
-   console: don't paste it into notes, docs or the repo.
+   The client ID is public by design.
 8. **On the iPad and iPhone:** open the app online, close it in the app
    switcher and open it again; "Add from Google Drive" shows next to "Add
    video". Add from Google Drive → Face ID → Continue → sign in as the device account. The
    first time, Google says it "hasn't verified this app" (it stays in Testing):
    Continue, then allow "See and download all your Google Drive files". Then
-   Shared with me (or the shortcut) → pick `.shelfvideo` files or a folder. If
+   the first time it asks which folder is the shelf: tap the library folder,
+   and its videos are listed to add. If
    the sign-in window doesn't open after Continue, check Settings → Safari → Block Pop-ups, or
    try from the site in a Safari tab.
 
 **Later.** The device account's myaccount.google.com → Security → Your
 connections to third-party apps lists the app with read-only access to Google
 Drive; access can be removed there.
-
-**Replacing the API key** (copied somewhere it shouldn't be, or its quota being
-used up): Credentials → your key → Rotate key (or create a new key with the
-same restrictions, then delete the old one) → update the `GOOGLE_API_KEY`
-secret → redeploy the latest release.
-

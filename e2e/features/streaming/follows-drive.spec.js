@@ -19,9 +19,9 @@
 // even under another name.
 // Google is faked at the network boundary (fakeGoogle in e2e/support.js): the
 // files listed in `folders` are in those folders under the shelf, the others
-// directly in it. Not @ipad, for the same reason as add-from-drive.spec.js.
+// directly in it. Not @ipad, for the same reason as add-from-shelf.spec.js.
 import {
-  test, expect, goto, fixtureContainer, fakeGoogle, tapContinue, signInDue, downloadVideos, playerState,
+  test, expect, goto, fixtureContainer, fakeGoogle, downloadVideos, playerState, streamFromShelf,
 } from '../../support.js';
 
 const shared = () => ({
@@ -35,10 +35,7 @@ const shared = () => ({
 async function streamFromDrive(page, google, ...names) {
   const rows = page.getByTestId('import-status');
   const earlier = await rows.count();
-  await google.willPick(...names);
-  const signingIn = await signInDue(page);
-  await page.getByTestId('add-from-drive-button').click();
-  if (signingIn) await tapContinue(page);
+  await streamFromShelf(page, ...names);
   await expect(rows.nth(earlier)).toHaveAttribute('data-import', /done|error/);
   return rows.nth(earlier);
 }
@@ -157,7 +154,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
     await test.step('When I add "tiny (copy)", made from the same original', async () => {
       const row = await streamFromDrive(page, google, 'tiny (copy).shelfvideo');
-      await expect(row).toHaveText('Couldn\'t add the video: "tiny (copy)" is already in the library, as "tiny"');
+      await expect(row).toHaveText('Added 0 of 1 videos from "Kids Library" (1 already in the library). Couldn\'t add: tiny (copy) ("tiny (copy)" is already in the library, as "tiny").');
     });
     await test.step('Then only "tiny" is listed', async () => {
       await expect(page.getByTestId('library-item')).toHaveText([/tiny/]);

@@ -63,6 +63,7 @@ button { font: inherit; padding: 10px 16px; border-radius: 10px; border: 0; back
 .choose-list label { display: flex; gap: 12px; align-items: center; padding: 10px 4px; border-bottom: 1px solid #333; overflow-wrap: anywhere; }
 .choose-list input { width: 22px; height: 22px; flex: none; }
 .choose-list li[data-state="in-library"] { color: var(--muted); }
+.shelf-list button { width: 100%; text-align: start; padding: 12px 4px; border: 0; border-bottom: 1px solid #333; background: none; color: inherit; font: inherit; }
 .choose-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
 
 /* Library grid (M2) */

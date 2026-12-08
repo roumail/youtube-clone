@@ -1,7 +1,9 @@
 // Feature: Search the library — a parent narrows the library by title.
 // Search is flat: it also finds episodes inside a series (see below).
 // Typing needs Face ID; clearing is free.
-import { test, expect, goto, fakeGoogle, fixtureContainer, tapContinue, downloadVideos } from '../../support.js';
+import {
+  test, expect, goto, fakeGoogle, fixtureContainer, downloadVideos, streamFromShelf,
+} from '../../support.js';
 
 const search = (page) => page.getByTestId('search-input');
 const items = (page) => page.getByTestId('library-item');
@@ -146,9 +148,7 @@ test.describe('Feature: Search the library', () => {
     const google = await fakeGoogle(page, { 'medium.shelfvideo': fixtureContainer('medium') });
     await test.step('Given "medium" is streamed from Google Drive and downloaded', async () => {
       await goto(page, '#/library');
-      await google.willPick('medium.shelfvideo');
-      await page.getByTestId('add-from-drive-button').click();
-      await tapContinue(page); // the first Google sign-in
+      await streamFromShelf(page, 'medium.shelfvideo'); // the first Google sign-in, on "Continue"
       const medium = items(page).filter({ hasText: 'medium' });
       await downloadVideos(page, 'medium');
       await expect(medium).toHaveAttribute('data-downloaded', 'true');

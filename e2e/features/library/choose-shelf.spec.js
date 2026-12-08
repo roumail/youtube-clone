@@ -46,7 +46,7 @@ async function openSettings(page) {
 }
 
 test.describe('Feature: Choosing the shelf', () => {
-  test.fixme('Scenario: the first add asks which folder is the shelf, and lists the one tapped', async ({ page, setUp }) => {
+  test('Scenario: the first add asks which folder is the shelf, and lists the one tapped', async ({ page, setUp }) => {
     await fakeGoogle(page, files(), folders, twoFolders);
     await test.step('Given the account sees two folders, "Kids Library" and "Cartoons", and no shelf is chosen on this device', async () => {
       await goto(page, '#/library');
@@ -69,7 +69,7 @@ test.describe('Feature: Choosing the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: an account that sees one folder only uses it without asking', async ({ page, setUp }) => {
+  test('Scenario: an account that sees one folder only uses it without asking', async ({ page, setUp }) => {
     await fakeGoogle(page, files(), folders);
     await test.step('Given the account sees only "Kids Library"', async () => {
       await goto(page, '#/library');
@@ -84,7 +84,7 @@ test.describe('Feature: Choosing the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: the shelf chosen once is used again, also after closing the app', async ({ page, setUp }) => {
+  test('Scenario: the shelf chosen once is used again, also after closing the app', async ({ page, setUp }) => {
     await fakeGoogle(page, files(), folders, twoFolders);
     await test.step('Given I chose "Kids Library" as the shelf, then closed and reopened the app', async () => {
       await goto(page, '#/library');
@@ -102,7 +102,7 @@ test.describe('Feature: Choosing the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: cancelling the question chooses nothing and adds nothing; the next add asks again', async ({ page, setUp }) => {
+  test('Scenario: cancelling the question chooses nothing and adds nothing; the next add asks again', async ({ page, setUp }) => {
     await fakeGoogle(page, files(), folders, twoFolders);
     await test.step('Given I am asked which folder is the shelf', async () => {
       await goto(page, '#/library');
@@ -123,7 +123,7 @@ test.describe('Feature: Choosing the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: an account that sees no folder says to share the shelf with it', async ({ page, setUp }) => {
+  test('Scenario: an account that sees no folder says to share the shelf with it', async ({ page, setUp }) => {
     await fakeGoogle(page, {}, {}, { noFolders: true });
     await test.step('Given the account sees no folder', async () => {
       await goto(page, '#/library');
@@ -140,7 +140,7 @@ test.describe('Feature: Choosing the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: a shelf no longer in Google Drive is asked for again', async ({ page, setUp }) => {
+  test('Scenario: a shelf no longer in Google Drive is asked for again', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders, twoFolders);
     await test.step('Given "Kids Library" is the shelf', async () => {
       await goto(page, '#/library');
@@ -158,7 +158,7 @@ test.describe('Feature: Choosing the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: settings shows the shelf, and "Change shelf" chooses another; videos already added stay', async ({ page, setUp }) => {
+  test('Scenario: settings shows the shelf, and "Change shelf" chooses another; videos already added stay', async ({ page, setUp }) => {
     await fakeGoogle(page, files(), folders, twoFolders);
     await test.step('Given "Kids Library" is the shelf and "Show - S01E01 - First" was added from it', async () => {
       await goto(page, '#/library');
@@ -190,7 +190,7 @@ test.describe('Feature: Choosing the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: before any shelf is chosen, settings offers "Choose shelf", which signs in when due', async ({ page, setUp }) => {
+  test('Scenario: before any shelf is chosen, settings offers "Choose shelf", which signs in when due', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders, twoFolders);
     await test.step('Given no shelf is chosen on this device, and I am not signed in to Google', async () => {
       await goto(page, '#/library');
