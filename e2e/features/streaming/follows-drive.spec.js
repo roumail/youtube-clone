@@ -154,7 +154,7 @@ test.describe('Feature: Streamed videos follow Google Drive', () => {
     });
     await test.step('When I add "tiny (copy)", made from the same original', async () => {
       const row = await streamFromDrive(page, google, 'tiny (copy).shelfvideo');
-      await expect(row).toHaveText('Added 0 of 1 videos from "Kids Library". Couldn\'t add: tiny (copy) ("tiny (copy)" is already in the library, as "tiny").');
+      await expect(row).toHaveText('Added 0 of 1 videos from "Kids Library" (1 already in the library). Couldn\'t add: tiny (copy) ("tiny (copy)" is already in the library, as "tiny").');
     });
     await test.step('Then only "tiny" is listed', async () => {
       await expect(page.getByTestId('library-item')).toHaveText([/tiny/]);

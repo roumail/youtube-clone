@@ -81,7 +81,7 @@ test.describe('Feature: One row per add or download', () => {
       tinyRow = await addFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then "tiny" has its own row, and the download\'s row still shows its progress', async () => {
-      await expect(tinyRow).toHaveText(ONE);
+      await expect(tinyRow).toHaveText('Added 1 of 1 videos from "Kids Library" (1 already in the library).');
       await expect(tinyRow).toHaveAttribute('data-import', 'done');
       await expect(row(page, 'Downloading "medium"')).toHaveAttribute('data-import', 'storing');
     });
