@@ -118,6 +118,28 @@ test.describe('Feature: Videos gone from Google Drive', () => {
     });
   });
 
+  // Replaces the scenario above, which is removed when this is built (Google's
+  // Picker is no longer used: add-from-shelf.spec.js).
+  test.fixme('Scenario: "Add from Google Drive" takes deleted videos off the library before listing the shelf', async ({ page, setUp }) => {
+    await page.clock.install();
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given "tiny" and "medium" are streamed, and an hour has passed', async () => {
+      await streamBothAnHourAgo(page, google);
+    });
+    await test.step('When "medium" is deleted from Google Drive, and I tap "Add from Google Drive" and sign in', async () => {
+      google.delete('medium.shelfvideo');
+      await page.getByTestId('add-from-drive-button').click();
+      await tapContinue(page);
+    });
+    await test.step('Then only "tiny" is listed in the library, and the shelf list shows it as already there', async () => {
+      await expect(page.getByTestId('drive-choose-item').filter({ hasText: 'tiny' })).toHaveAttribute('data-state', 'in-library');
+      await expect(page.getByTestId('drive-choose-item').filter({ hasText: 'medium' })).toHaveCount(0);
+      await page.getByTestId('drive-choose-cancel').click();
+      await expect(page.getByTestId('library-item')).toHaveText([/tiny/]);
+      expect(await google.signIns()).toBe(2);
+    });
+  });
+
   test('Scenario: a downloaded video stays when its file is deleted from Google Drive', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, shared());
