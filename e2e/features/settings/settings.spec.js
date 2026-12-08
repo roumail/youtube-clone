@@ -1,6 +1,7 @@
 // Feature: Settings — behind unlocking (Face ID / Touch ID: unlock.spec.js).
 // "Sign out of Google" and the Google sign-in line: stream-from-drive.spec.js;
-// without Google Drive set up (no google.json), settings says nothing about Google.
+// the shelf line and "Change shelf": choose-shelf.spec.js; without Google Drive
+// set up (no google.json), settings says nothing about Google or the shelf.
 import { test, expect, goto } from '../../support.js';
 
 const unlockPrompt = (page) => page.getByTestId('unlock-prompt');
@@ -73,9 +74,11 @@ test.describe('Feature: Settings', () => {
       await page.getByTestId('settings-button').click();
       await expect(page.getByTestId('screen-settings')).toHaveAttribute('data-state', 'unlocked');
     });
-    await test.step('Then there is no Google line and no "Sign out of Google"', async () => {
+    await test.step('Then there is no Google line, no "Sign out of Google" and no shelf', async () => {
       await expect(page.getByTestId('google-status')).toBeHidden();
       await expect(page.getByTestId('sign-out-google-button')).toBeHidden();
+      await expect(page.getByTestId('shelf-setting')).toBeHidden();
+      await expect(page.getByTestId('change-shelf-button')).toBeHidden();
     });
   });
 });
