@@ -1,9 +1,11 @@
-// Adding videos: files picked on the device (stored: importVideo) or in Google
-// Drive (streamed: addFromShelf), one or several, and a picked Drive folder's
-// videos to choose from.
+// Adding videos: files picked on the device (stored: importVideo), one or
+// several, or videos on the shelf in Google Drive to choose from (streamed:
+// addFromShelf). Also which folder is the shelf.
 import { isContainer, titleOf } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
-import { listFolder, FOLDER } from './drive.js';
-import { addFromShelf } from './shelf.js';
+import {
+  listFolder, topFolders, driveInfo, driveSource,
+} from './drive.js';
+import { addFromShelf, savedShelf, saveShelf } from './shelf.js';
 import { state, $, update, refreshLibrary } from './state.js';
 import { startJob, endJob, onJobProgress } from './jobs.js';
 
@@ -36,41 +38,94 @@ async function importSeveral(items, sourceOf, add) {
   else endJob(job, 'done', summary);
 }
 
-// Picked in Google Drive: files alone are added as streamed. With a folder,
-// every video in it and its subfolders (and any files picked with it) is
-// listed to choose from: new ones ticked, titles already there greyed out.
-export async function addFromDrive(docs, sourceOf) {
-  const folders = docs.filter((d) => d.mimeType === FOLDER);
-  if (!folders.length) return importItems(docs, sourceOf, addFromShelf);
-  const found = docs.filter((d) => d.mimeType !== FOLDER);
-  const job = startJob(`Looking in "${folders[0].name}"…`);
-  for (const folder of folders) {
-    job.message = `Looking in "${folder.name}"…`;
-    update();
-    try {
-      found.push(...await listFolder(folder));
-    } catch (e) {
-      return endJob(job, 'error', `Couldn't add the folder "${folder.name}": ${e.message}`);
-    }
+const NO_FOLDERS = 'This Google account has no folders. Share the folder with your videos with it, then try again.';
+
+// Which folder is the shelf: the account's top folders to tap one of, or the
+// only one without asking when `unasked`. Kept; null when cancelled, or when
+// the account has no folders (the job says so).
+async function askShelf(job, unasked) {
+  const folders = await topFolders();
+  if (!folders.length) {
+    endJob(job, 'error', NO_FOLDERS);
+    return null;
   }
-  if (!found.length) return endJob(job, 'error', `There are no .shelfvideo files in "${folders[0].name}".`);
-  state.jobs = state.jobs.filter((j) => j !== job); // the list takes over
-  const titles = new Set(state.library.map((c) => c.appMetadata.title));
-  const items = found.map((doc) => {
-    const name = titleOf(doc.name);
-    return { doc, name, inLibrary: titles.has(name), ticked: !titles.has(name) };
-  }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  const one = docs.length === 1;
-  state.choosing = {
-    title: one ? `Add from "${folders[0].name}"` : 'Add from Google Drive',
-    from: one ? ` from "${folders[0].name}"` : '',
-    sourceOf,
-    items,
-  };
-  update();
+  const folder = unasked && folders.length === 1
+    ? folders[0]
+    : await new Promise((resolve) => { state.choosingShelf = { folders, resolve }; update(); });
+  if (folder) saveShelf(folder);
+  return folder;
 }
 
-// The list of a folder's videos: tick, untick, then add the ticked ones.
+// This device's shelf, asked for when there is none yet or it is gone from
+// Google Drive (then always asked: the account may hold another folder).
+async function theShelf(job) {
+  const shelf = savedShelf();
+  if (shelf && !(await driveInfo(shelf.id)).gone) return shelf;
+  if (shelf) {
+    saveShelf(null);
+    endJob(job, 'error', `The shelf "${shelf.name}" is no longer in Google Drive. Choose the shelf again.`);
+  }
+  return askShelf(job, !shelf);
+}
+
+/**
+ * Signed in: "Add from Google Drive" lists every video on this device's shelf
+ * (asking which folder it is when needed) to choose from: new ones ticked,
+ * titles already there greyed out. With `change` ("Change shelf" in settings),
+ * only asks which folder is the shelf.
+ */
+export async function openShelf(change) {
+  const job = startJob('Looking in Google Drive…');
+  let where = 'the folders in Google Drive';
+  try {
+    const shelf = change ? await askShelf(job, false) : await theShelf(job);
+    if (!shelf || change) {
+      if (job.phase === 'storing') state.jobs = state.jobs.filter((j) => j !== job);
+      return update();
+    }
+    where = `the shelf "${shelf.name}"`;
+    Object.assign(job, { phase: 'storing', message: `Looking in "${shelf.name}"…` });
+    update();
+    const found = await listFolder(shelf);
+    if (!found.length) return endJob(job, 'error', `There are no .shelfvideo files in "${shelf.name}".`);
+    state.jobs = state.jobs.filter((j) => j !== job); // the list takes over
+    const titles = new Set(state.library.map((c) => c.appMetadata.title));
+    const items = found.map((doc) => {
+      const name = titleOf(doc.name);
+      return { doc, name, inLibrary: titles.has(name), ticked: !titles.has(name) };
+    }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    state.choosing = { title: `Add from "${shelf.name}"`, from: ` from "${shelf.name}"`, items };
+    update();
+  } catch (e) {
+    endJob(job, 'error', `Couldn't list ${where}: ${e.message}`);
+  }
+}
+
+// "Which folder is your shelf?": a button per folder, and Cancel.
+export function renderChoosingShelf(s) {
+  $('shelf-choose').hidden = !s.choosingShelf;
+  if (!s.choosingShelf) return;
+  $('shelf-choose').querySelector('[data-role="shelf-list"]').replaceChildren(...s.choosingShelf.folders.map((folder) => {
+    const li = document.createElement('li');
+    li.dataset.testid = 'shelf-choose-item';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = folder.name;
+    button.addEventListener('click', () => onShelfChosen(folder));
+    li.append(button);
+    return li;
+  }));
+}
+
+/** A folder tapped as the shelf; null: Cancel. */
+export function onShelfChosen(folder) {
+  const { resolve } = state.choosingShelf;
+  state.choosingShelf = null;
+  update();
+  resolve(folder);
+}
+
+// The list of the shelf's videos: tick, untick, then add the ticked ones.
 export function renderChoosing(s) {
   $('drive-choose').hidden = !s.choosing;
   if (!s.choosing) return;
@@ -135,7 +190,7 @@ function notAdded(failed) {
 // Add the ticked videos, one after another, in one row. Stops at the first
 // that fails because the sign-in ran out or the connection was lost.
 export async function onChooseAdd() {
-  const { items, sourceOf, from } = state.choosing;
+  const { items, from } = state.choosing;
   state.choosing = null;
   const chosen = items.filter((i) => i.ticked);
   const skipped = items.filter((i) => i.inLibrary).length;
@@ -147,7 +202,7 @@ export async function onChooseAdd() {
     Object.assign(job, { progress: i / chosen.length, message: `Adding ${i + 1} of ${chosen.length}: ${name}…` });
     update();
     try {
-      await addFromShelf(sourceOf(doc));
+      await addFromShelf(driveSource({ id: doc.id, name: doc.name, size: Number(doc.sizeBytes) }));
       added += 1;
     } catch (e) {
       if (e.stopsAdding) {
@@ -161,14 +216,14 @@ export async function onChooseAdd() {
   const summary = `Added ${added} of ${chosen.length} videos${from}${skipped ? ` (${skipped} already in the library)` : ''}.`;
   const problems = [
     ...notAdded(failed),
-    ...(stopped ? [`Stopped: ${stopped.message}. Add the folder again to add the rest.`] : []),
+    ...(stopped ? [`Stopped: ${stopped.message}. Add from Google Drive again to add the rest.`] : []),
   ];
   if (problems.length) endJob(job, 'error', [summary, ...problems].join(' '));
   else endJob(job, 'done', summary);
 }
 
-// Picked files (stored: importVideo) or files in Google Drive (streamed:
-// addFromShelf); sourceOf(item) gives its byte source.
+// Files picked on the device (stored: importVideo); sourceOf(item) gives its
+// byte source.
 export async function importItems(items, sourceOf, add) {
   if (items.length > 1) return importSeveral(items, sourceOf, add);
   const job = startJob('Adding video…');

@@ -5,11 +5,11 @@
 // (jobs.js) have their own modules.
 import { fileSource, readHeader } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
 import {
-  initDrive, pickFromDrive, signedIn, signInEnds, driveSource, whenSignedIn, signOut,
+  initDrive, withSignIn, signedIn, signInEnds, driveSource, whenSignedIn, signOut,
 } from './drive.js';
 import * as unlock from './unlock.js';
 import { importVideo } from './library.js';
-import { followShelf } from './shelf.js';
+import { followShelf, savedShelf } from './shelf.js';
 import {
   playerState, initPlayer, openVideo, closeVideo, requestPlay, cancelPlay, allowPlay, pause,
   timeUp, seekTo, seekBy, playOn,
@@ -22,7 +22,7 @@ import {
 } from './state.js';
 import { renderJobs, startJob, endJob } from './jobs.js';
 import {
-  importItems, addFromDrive, renderChoosing, onChooseToggle, onChooseCancel, onChooseAdd,
+  importItems, openShelf, renderChoosing, renderChoosingShelf, onShelfChosen, onChooseToggle, onChooseCancel, onChooseAdd,
 } from './adding.js';
 import { downloadControls, downloadRow, downloadVideo, toDownload } from './downloads.js';
 import {
@@ -48,7 +48,7 @@ const PROMPT_TITLES = {
 
 // Actions the browser only allows during a tap: the file picker, and Google's
 // sign-in window when a sign-in is due (adding from Drive, downloading, or
-// playing a streamed video; Google's file picker opens inside the page).
+// playing a streamed video; signed in, the shelf's list opens inside the page).
 // Face ID takes a moment, and Safari no longer counts the tap that asked for
 // it, so after Face ID these wait for a tap on "Continue".
 const needsTap = (purpose) => purpose === 'import'
@@ -146,6 +146,7 @@ function render(s) {
 
   renderJobs(s.jobs);
   renderChoosing(s);
+  renderChoosingShelf(s);
 
   renderSelectionBar(s);
 
@@ -182,6 +183,12 @@ function render(s) {
     ? `Signed in to Google until ${new Date(signInEnds()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
     : 'Not signed in to Google';
   show('sign-out-google-button', s.settingsUnlocked && driveReady && signedIn());
+  // This device's shelf, the folder "Add from Google Drive" lists.
+  const shelf = savedShelf();
+  show('shelf-setting', s.settingsUnlocked && driveReady);
+  $('shelf-setting').textContent = shelf ? `Shelf: ${shelf.name}` : 'Shelf: not chosen yet';
+  show('change-shelf-button', s.settingsUnlocked && driveReady);
+  $('change-shelf-button').textContent = shelf ? 'Change shelf' : 'Choose shelf';
   const downloads = s.settingsUnlocked ? s.library.filter((c) => c.download) : [];
   show('downloads-heading', downloads.length > 0);
   document.querySelector('[data-role="settings-list"]').replaceChildren(...downloads.map(downloadRow));
@@ -274,7 +281,7 @@ async function acceptPrompt(prompt) {
     state.selection = null;
   } else if (purpose === 'drive') {
     // Likewise: Google's sign-in opens a pop-up.
-    pickFromDrive(addFromDrive);
+    withSignIn(() => openShelf(false));
   } else if (purpose === 'settings') {
     state.settingsUnlocked = true;
   } else if (purpose === 'remove') {
@@ -607,6 +614,9 @@ async function boot() {
   });
   $('add-from-drive-button').addEventListener('click', () => askUnlock('drive'));
   $('sign-out-google-button').addEventListener('click', () => { signOut(); update(); });
+  // A tap in unlocked settings: Google's sign-in may open, if it is due.
+  $('change-shelf-button').addEventListener('click', () => withSignIn(() => openShelf(true)));
+  $('shelf-choose-cancel').addEventListener('click', () => onShelfChosen(null));
   $('play-button').addEventListener('click', () => onPlayRequested(true));
   $('pause-button').addEventListener('click', onPause);
   $('timer-button').addEventListener('click', onTimerTapped);

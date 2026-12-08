@@ -1,9 +1,9 @@
 // Google Drive, the shelf that streamed videos play from: Google's sign-in (a
-// read-only token: drive.readonly, so a picked folder can be listed), Google's
-// Picker, and a byte source that reads ranges of a file with the current token.
-// Set up only when the deploy wrote google.json (the client ID and Picker API
-// key); otherwise "Add from Google Drive" stays hidden.
-import { isContainer, requireContainer } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
+// read-only token: drive.readonly, so the shelf can be listed), listing
+// folders, and a byte source that reads ranges of a file with the current
+// token. Set up only when the deploy wrote google.json (the client ID);
+// otherwise "Add from Google Drive" stays hidden.
+import { isContainer } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 export const FOLDER = 'application/vnd.google-apps.folder';
@@ -28,13 +28,12 @@ const loadScript = (src) => new Promise((resolve, reject) => {
   document.head.append(script);
 });
 
-/** True once Google's sign-in and Picker are ready. */
+/** True once Google's sign-in is ready. */
 export async function initDrive() {
   const res = await fetch('google.json', { cache: 'no-cache' }).catch(() => null);
   if (!res?.ok) return false;
   config = await res.json();
-  await Promise.all([loadScript('https://accounts.google.com/gsi/client'), loadScript('https://apis.google.com/js/api.js')]);
-  await new Promise((resolve) => { gapi.load('picker', resolve); });
+  await loadScript('https://accounts.google.com/gsi/client');
   return true;
 }
 
@@ -124,53 +123,49 @@ export async function driveInfo(id) {
   }
 }
 
-/**
- * The videos in a Drive folder and its subfolders, as Picker-like
- * docs ({ id, name, sizeBytes }); other files are left out.
- */
-export async function listFolder(folder) {
+// Every file and folder Drive lists for a query (q), page after page.
+// name: the folder asked about, for the error.
+async function listing(q, name) {
   const found = [];
   let pageToken = '';
   do {
-    const q = encodeURIComponent(`'${folder.id}' in parents and trashed = false`);
-    const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=nextPageToken,files(id,name,size,mimeType)`
+    const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,size,mimeType)`
       + `&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true&pageToken=${pageToken}`;
-    const page = await (await driveFetch(url, folder.name, {})).json();
-    for (const f of page.files) {
-      if (f.mimeType === FOLDER) found.push(...await listFolder(f));
-      else if (isContainer(f.name)) found.push({ id: f.id, name: f.name, sizeBytes: f.size });
-    }
+    const page = await (await driveFetch(url, name, {})).json();
+    found.push(...page.files);
     pageToken = page.nextPageToken;
   } while (pageToken);
   return found;
 }
 
-function openPicker(onPicked) {
-  const { picker } = google;
-  new picker.PickerBuilder()
-    .addView(new picker.DocsView(picker.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(true))
-    .addView(new picker.DocsView(picker.ViewId.DOCS).setOwnedByMe(false).setSelectFolderEnabled(true))
-    .enableFeature(picker.Feature.MULTISELECT_ENABLED)
-    .setOAuthToken(token.value)
-    .setDeveloperKey(config.apiKey)
-    .setAppId(config.clientId.split('-')[0]) // the project number starts the client ID
-    .setCallback((data) => {
-      if (data.action !== picker.Action.PICKED) return;
-      onPicked(data.docs, (doc) => {
-        requireContainer(doc.name);
-        return driveSource({ id: doc.id, name: doc.name, size: Number(doc.sizeBytes) });
-      });
-    })
-    .build()
-    .setVisible(true);
+/**
+ * The videos in a Drive folder and its subfolders ({ id, name, sizeBytes });
+ * other files are left out.
+ */
+export async function listFolder(folder) {
+  const found = [];
+  for (const f of await listing(`'${folder.id}' in parents and trashed = false`, folder.name)) {
+    if (f.mimeType === FOLDER) found.push(...await listFolder(f));
+    else if (isContainer(f.name)) found.push({ id: f.id, name: f.name, sizeBytes: f.size });
+  }
+  return found;
 }
 
 /**
- * Called within the parent's tap: Google's sign-in pop-up, unless
- * this session's sign-in is still valid, then the Picker. Closing either adds
- * nothing. onPicked(docs, sourceOf) gets the picked files.
+ * The top folders the account sees, by name: those in its My Drive and those
+ * shared with it ({ id, name }). One of them is the shelf.
  */
-export function pickFromDrive(onPicked) {
-  if (signedIn()) return openPicker(onPicked);
-  signIn().then(() => openPicker(onPicked), () => {});
+export async function topFolders() {
+  const q = `mimeType = '${FOLDER}' and trashed = false and ('root' in parents or sharedWithMe = true)`;
+  const folders = await listing(q, 'My Drive');
+  return folders.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Within a tap: runs fn once signed in, after Google's sign-in pop-up unless
+ * this session's sign-in is still valid. Closing the pop-up runs nothing.
+ */
+export function withSignIn(fn) {
+  if (signedIn()) return fn();
+  signIn().then(fn, () => {});
 }

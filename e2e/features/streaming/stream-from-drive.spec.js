@@ -17,11 +17,12 @@
 // opens Google's window (unlock.spec.js). Once the device account has
 // approved the app, renewing asks nothing: Google's window opens and closes.
 // Google is faked at the network boundary (fakeGoogle in e2e/support.js).
-// Not @ipad, for the same reason as add-from-drive.spec.js.
+// Not @ipad, for the same reason as add-from-shelf.spec.js.
 import { statSync } from 'node:fs';
 import {
-  test, expect, goto, openVideo, startPlaying, expectPlaying, fixtureContainer, fixtureBeforeRename, fixtureParts,
-  fakeGoogle, freeSpace, containerSize, playerState, tapContinue, signInDue, selectVideos,
+  test, expect, goto, openVideo, startPlaying, expectPlaying, fixtureContainer, fixtureBeforeRename,
+  fixtureParts, fakeGoogle, freeSpace, containerSize, playerState, tapContinue, selectVideos,
+  streamFromShelf,
 } from '../../support.js';
 
 const shared = () => ({
@@ -40,10 +41,7 @@ const headerAndPoster = (name) => {
 async function streamFromDrive(page, google, ...names) {
   const rows = page.getByTestId('import-status');
   const earlier = await rows.count();
-  await google.willPick(...names);
-  const signingIn = await signInDue(page);
-  await page.getByTestId('add-from-drive-button').click();
-  if (signingIn) await tapContinue(page);
+  await streamFromShelf(page, ...names);
   await expect(rows.nth(earlier)).toHaveAttribute('data-import', /done|error/);
 }
 
@@ -83,7 +81,7 @@ test.describe('Feature: Streamed videos', () => {
       await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then "tiny" is listed with its poster and marked as streamed', async () => {
-      await expect(page.getByTestId('import-status')).toHaveText('Added "tiny".');
+      await expect(page.getByTestId('import-status')).toHaveText('Added 1 of 1 videos from "Kids Library".');
       const item = page.getByTestId('library-item').filter({ hasText: 'tiny' });
       await expect(item).toHaveAttribute('data-plays-from', 'drive');
       await expect(item.locator('img')).toBeVisible();
@@ -128,7 +126,7 @@ test.describe('Feature: Streamed videos', () => {
       await streamFromDrive(page, google, 'Before Rename.kidsvideo');
     });
     await test.step('Then it is added under its file name, and plays after Face ID', async () => {
-      await expect(page.getByTestId('import-status')).toHaveText('Added "Before Rename".');
+      await expect(page.getByTestId('import-status')).toHaveText('Added 1 of 1 videos from "Kids Library".');
       await openVideo(page, 'Before Rename');
       await startPlaying(page);
     });
@@ -525,11 +523,15 @@ test.describe('Feature: Streamed videos', () => {
       await goto(page, '#/library');
       await seedLibrary('tiny');
     });
-    await test.step('When I stream "tiny.shelfvideo" from Google Drive', async () => {
-      await streamFromDrive(page, google, 'tiny.shelfvideo');
+    await test.step('When I tap "Add from Google Drive"', async () => {
+      await page.getByTestId('add-from-drive-button').click();
+      await tapContinue(page);
     });
-    await test.step('Then it is refused as already in the library, and listed once', async () => {
-      await expect(page.getByTestId('import-status')).toContainText('"tiny" is already in the library');
+    await test.step('Then "tiny" is listed as already in the library and can\'t be ticked, and the library lists it once', async () => {
+      const tiny = page.getByTestId('drive-choose-item').filter({ hasText: 'tiny' });
+      await expect(tiny).toHaveAttribute('data-state', 'in-library');
+      await expect(tiny.getByTestId('drive-choose-box')).toBeDisabled();
+      await page.getByTestId('drive-choose-cancel').click();
       await expect(page.getByTestId('library-item')).toHaveCount(1);
     });
   });
@@ -544,7 +546,7 @@ test.describe('Feature: Streamed videos', () => {
       await streamFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then it is added', async () => {
-      await expect(page.getByTestId('import-status')).toHaveText('Added "tiny".');
+      await expect(page.getByTestId('import-status')).toHaveText('Added 1 of 1 videos from "Kids Library".');
     });
   });
 });

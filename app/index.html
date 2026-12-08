@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com https://docs.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>Kids Library</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -111,11 +111,24 @@
       <div class="feature-settings" data-role="feature-settings"></div>
       <p class="google-status" data-testid="google-status" hidden></p>
       <button type="button" data-testid="sign-out-google-button" hidden>Sign out of Google</button>
+      <p class="google-status" data-testid="shelf-setting" hidden></p>
+      <button type="button" data-testid="change-shelf-button" hidden>Change shelf</button>
       <h2 data-testid="downloads-heading" hidden>Downloads</h2>
       <ul data-role="settings-list"></ul>
     </section>
 
-    <!-- A picked folder's videos, to choose which to add (Add from Google Drive) -->
+    <!-- Which folder is the shelf (Add from Google Drive, Change shelf) -->
+    <div class="choose-prompt" data-testid="shelf-choose" role="dialog" aria-modal="true" hidden>
+      <div class="choose-card">
+        <h2>Which folder is your shelf?</h2>
+        <ul class="choose-list shelf-list" data-role="shelf-list"></ul>
+        <div class="choose-actions">
+          <button type="button" data-testid="shelf-choose-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- The shelf's videos, to choose which to add (Add from Google Drive) -->
     <div class="choose-prompt" data-testid="drive-choose" role="dialog" aria-modal="true" hidden>
       <div class="choose-card">
         <h2 data-role="choose-title"></h2>

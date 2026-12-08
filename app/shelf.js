@@ -1,7 +1,8 @@
 // Streamed videos follow the shelf, which is organised in Google Drive: a
 // video's title is its file name, and its series (`folder`) is the folder
-// that holds it directly in the shelf, however deep. The shelf is the top
-// folder the account can see; under My Drive, the first folder in it. Drive is
+// that holds it directly in the shelf, however deep. The shelf is a top
+// folder the account can see (in My Drive, or shared with it), chosen once on
+// this device (savedShelf). Drive is
 // asked when a video is added and after each Google sign-in, which is also
 // when videos gone from Drive leave the library. Whatever Drive can't answer
 // for keeps its name and place.
@@ -71,4 +72,15 @@ export async function followShelf() {
   for (const c of hidden) await hideStreamed(c.offlineUri);
   await refreshLibrary();
   return hidden;
+}
+
+// This device's shelf, { id, name }: the folder "Add from Google Drive" lists,
+// chosen once (adding.js) and kept, also after closing the app.
+const SHELF = 'kids-shelf';
+/** This device's shelf, or null before one is chosen. */
+export const savedShelf = () => JSON.parse(localStorage.getItem(SHELF));
+/** Keeps folder as this device's shelf; null forgets it. */
+export function saveShelf(folder) {
+  if (folder) localStorage.setItem(SHELF, JSON.stringify({ id: folder.id, name: folder.name }));
+  else localStorage.removeItem(SHELF);
 }

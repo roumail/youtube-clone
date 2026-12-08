@@ -13,8 +13,6 @@
 // added for the same other reason are named together after that reason.
 // After Face ID, a Google sign-in that is due opens on a tap on "Continue"
 // (unlock.spec.js); signed in already, the list opens straight away.
-// Replaces add-from-drive.spec.js and add-folder-from-drive.spec.js, which are
-// removed when this is built.
 // Google is faked at the network boundary (fakeGoogle in e2e/support.js): the
 // account's only folder is the shelf, "Kids Library", so it is used without
 // asking; fakeGoogle's third argument maps a folder on the shelf to the files
@@ -59,7 +57,7 @@ async function addAll(page) {
 }
 
 test.describe('Feature: Add from the shelf', () => {
-  test.fixme('Scenario: adding from Google Drive needs Face ID', async ({ page, setUp, faceId }) => {
+  test('Scenario: adding from Google Drive needs Face ID', async ({ page, setUp, faceId }) => {
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given the library is shown', async () => {
       await goto(page, '#/library');
@@ -74,10 +72,10 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: with google.json holding only the client ID, "Add from Google Drive" shows, and Google\'s Picker is never loaded', async ({ page, setUp }) => {
+  test('Scenario: with google.json holding only the client ID, "Add from Google Drive" shows, and Google\'s Picker is never loaded', async ({ page, setUp }) => {
     const pickerScripts = [];
     page.on('request', (r) => { if (r.url().startsWith('https://apis.google.com/')) pickerScripts.push(r.url()); });
-    await fakeGoogle(page, files(), folders, { clientIdOnly: true });
+    await fakeGoogle(page, files(), folders); // its google.json holds only the client ID
     await test.step('Given the site\'s google.json holds only the client ID', async () => {
       await goto(page, '#/library');
     });
@@ -90,7 +88,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: sign in, and every .shelfvideo on the shelf is listed, all ticked; "Add 4" adds them as streamed', async ({ page, setUp }) => {
+  test('Scenario: sign in, and every .shelfvideo on the shelf is listed, all ticked; "Add 4" adds them as streamed', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given the catalogue is empty', async () => {
       await goto(page, '#/library');
@@ -116,7 +114,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: only the ticked videos are added', async ({ page, setUp }) => {
+  test('Scenario: only the ticked videos are added', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given the shelf is listed', async () => {
       await goto(page, '#/library');
@@ -137,7 +135,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: "Untick all", then ticking one, adds just that one', async ({ page, setUp }) => {
+  test('Scenario: "Untick all", then ticking one, adds just that one', async ({ page, setUp }) => {
     await fakeGoogle(page, files(), folders);
     await test.step('Given the shelf is listed', async () => {
       await goto(page, '#/library');
@@ -161,7 +159,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: Cancel adds nothing', async ({ page, setUp }) => {
+  test('Scenario: Cancel adds nothing', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given the shelf is listed', async () => {
       await goto(page, '#/library');
@@ -179,7 +177,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: a video added from the shelf plays after Face ID', async ({ page, setUp }) => {
+  test('Scenario: a video added from the shelf plays after Face ID', async ({ page, setUp }) => {
     await fakeGoogle(page, files(), folders);
     await test.step('Given the shelf was added', async () => {
       await goto(page, '#/library');
@@ -195,7 +193,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: titles already in the catalogue are listed greyed out, and only what is new is added, without reading them', async ({ page, setUp }) => {
+  test('Scenario: titles already in the catalogue are listed greyed out, and only what is new is added, without reading them', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given "tiny" is already in the catalogue, added from the shelf', async () => {
       await goto(page, '#/library');
@@ -222,7 +220,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: a shelf with no .shelfvideo on it says so and adds nothing', async ({ page, setUp }) => {
+  test('Scenario: a shelf with no .shelfvideo on it says so and adds nothing', async ({ page, setUp }) => {
     await fakeGoogle(page, { 'notes.txt': fixtureContainer('tiny') });
     await test.step('Given the shelf holds no .shelfvideo', async () => {
       await goto(page, '#/library');
@@ -236,7 +234,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: videos that cannot be added for the same reason are named together, once', async ({ page, setUp }) => {
+  test('Scenario: videos that cannot be added for the same reason are named together, once', async ({ page, setUp }) => {
     const broken = 'Show - S01E04 - Broken.shelfvideo'; // a photo renamed to .shelfvideo
     const google = await fakeGoogle(page, { ...files(), [broken]: fixtureParts('tiny')[3] },
       { ...folders, Show: [...folders.Show, broken] });
@@ -256,7 +254,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: if the Google sign-in runs out while adding, adding stops and says so once', async ({ page, setUp }) => {
+  test('Scenario: if the Google sign-in runs out while adding, adding stops and says so once', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, files(), folders);
     let release;
@@ -285,7 +283,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: if the connection to Google Drive is lost while adding, adding stops, says so once, and leaves nothing half-added', async ({ page, setUp }) => {
+  test('Scenario: if the connection to Google Drive is lost while adding, adding stops, says so once, and leaves nothing half-added', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given the first video on the shelf can no longer be read, and the connection drops at the second', async () => {
       await goto(page, '#/library');
@@ -307,7 +305,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: if the shelf cannot be listed, it says so and adds nothing', async ({ page, setUp }) => {
+  test('Scenario: if the shelf cannot be listed, it says so and adds nothing', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given the connection to Google Drive drops when the shelf is listed', async () => {
       await goto(page, '#/library');
@@ -322,7 +320,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: cancelling the Google sign-in adds nothing', async ({ page, setUp }) => {
+  test('Scenario: cancelling the Google sign-in adds nothing', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given the library is empty', async () => {
       await goto(page, '#/library');
@@ -338,7 +336,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: a second add in the same session does not ask to sign in again', async ({ page, setUp }) => {
+  test('Scenario: a second add in the same session does not ask to sign in again', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given I signed in and closed the list', async () => {
       await goto(page, '#/library');
@@ -355,7 +353,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: an hour later, adding from Google Drive asks to sign in again', async ({ page, setUp }) => {
+  test('Scenario: an hour later, adding from Google Drive asks to sign in again', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given I signed in and closed the list, and an hour has passed', async () => {
@@ -373,7 +371,7 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test.fixme('Scenario: a video added from the shelf keeps working after the hour, through the usual sign-in', async ({ page, setUp }) => {
+  test('Scenario: a video added from the shelf keeps working after the hour, through the usual sign-in', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, files(), folders);
     await test.step('Given the shelf was added, and an hour has passed', async () => {

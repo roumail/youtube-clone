@@ -10,9 +10,10 @@
 // Drive. When Drive can't answer (no connection, any other error), nothing
 // is hidden. A hidden video can be added again (stream-from-drive.spec.js).
 // Google is faked at the network boundary (fakeGoogle in e2e/support.js).
-// Not @ipad, for the same reason as add-from-drive.spec.js.
+// Not @ipad, for the same reason as add-from-shelf.spec.js.
 import {
-  test, expect, goto, fixtureContainer, fakeGoogle, playerState, tapContinue, signInDue, downloadVideos,
+  test, expect, goto, fixtureContainer, fakeGoogle, playerState, tapContinue, downloadVideos,
+  streamFromShelf,
 } from '../../support.js';
 
 const shared = () => ({
@@ -21,10 +22,7 @@ const shared = () => ({
 });
 
 async function streamFromDrive(page, google, ...names) {
-  await google.willPick(...names);
-  const signingIn = await signInDue(page);
-  await page.getByTestId('add-from-drive-button').click();
-  if (signingIn) await tapContinue(page);
+  await streamFromShelf(page, ...names);
   await expect(page.getByTestId('import-status')).toHaveAttribute('data-import', /done|error/);
 }
 
@@ -100,27 +98,7 @@ test.describe('Feature: Videos gone from Google Drive', () => {
     });
   });
 
-  test('Scenario: "Add from Google Drive" takes deleted videos off the library first', async ({ page, setUp }) => {
-    await page.clock.install();
-    const google = await fakeGoogle(page, shared());
-    await test.step('Given "tiny" and "medium" are streamed, and an hour has passed', async () => {
-      await streamBothAnHourAgo(page, google);
-    });
-    await test.step('When "medium" is deleted from Google Drive, and I tap "Add from Google Drive", sign in and close the picker', async () => {
-      google.delete('medium.shelfvideo');
-      await google.willPick();
-      await page.getByTestId('add-from-drive-button').click();
-      await tapContinue(page);
-    });
-    await test.step('Then only "tiny" is listed', async () => {
-      await expect(page.getByTestId('library-item')).toHaveText([/tiny/]);
-      expect(await google.signIns()).toBe(2);
-    });
-  });
-
-  // Replaces the scenario above, which is removed when this is built (Google's
-  // Picker is no longer used: add-from-shelf.spec.js).
-  test.fixme('Scenario: "Add from Google Drive" takes deleted videos off the library before listing the shelf', async ({ page, setUp }) => {
+  test('Scenario: "Add from Google Drive" takes deleted videos off the library before listing the shelf', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" and "medium" are streamed, and an hour has passed', async () => {

@@ -33,9 +33,12 @@ export const state = {
   selection: null,
   // The playlist playing: { ids, index, advancing }; null for a video played alone.
   playlist: null,
-  // A picked folder's videos, to choose from: { title, from, sourceOf,
+  // The shelf's videos, to choose from: { title, from,
   // items: [{ doc, name, inLibrary, ticked }] }; null when not choosing.
   choosing: null,
+  // "Which folder is your shelf?": { folders: [{ id, name }], resolve(folder or null) };
+  // null when not asking.
+  choosingShelf: null,
 };
 
 export const go = (hash) => { location.hash = hash; };

@@ -1,5 +1,5 @@
-// Feature: One row per add or download — every add (picked files, from Google
-// Drive, a folder) and every download shows its own row in the library: its
+// Feature: One row per add or download — every add (picked files, or from the
+// shelf in Google Drive) and every download shows its own row in the library: its
 // message, its progress and, for a download, its own Cancel. Several can run
 // at once without overwriting each other. A finished row clears itself after a
 // while; a row that failed stays longer, so it can be read.
@@ -7,9 +7,9 @@
 // cancelled); its progress bar and Cancel are inside it. With nothing running
 // or recently finished there is no row.
 // Google is faked at the network boundary. Not @ipad, for the same reason as
-// add-from-drive.spec.js.
+// add-from-shelf.spec.js.
 import {
-  test, expect, goto, fixtureContainer, fakeGoogle, tapContinue, signInDue, downloadVideos,
+  test, expect, goto, fixtureContainer, fakeGoogle, downloadVideos, streamFromShelf,
 } from '../../support.js';
 
 const shelf = () => ({
@@ -24,14 +24,10 @@ const rows = (page) => page.getByTestId('import-status');
 const row = (page, text) => rows(page).filter({ hasText: text });
 const item = (page, title) => page.getByTestId('library-item').filter({ hasText: title });
 
-// After Face ID; the first time, the Google sign-in is due, so "Continue" is
-// tapped for it (unlock.spec.js).
-async function addFromDrive(page, google, ...names) {
-  await google.willPick(...names);
-  const signingIn = await signInDue(page);
-  await page.getByTestId('add-from-drive-button').click();
-  if (signingIn) await tapContinue(page);
-}
+// From the shelf's list after Face ID; the first time, the Google sign-in is
+// due, so "Continue" is tapped for it (unlock.spec.js). Returns its row.
+const addFromDrive = (page, google, ...names) => streamFromShelf(page, ...names);
+const ONE = 'Added 1 of 1 videos from "Kids Library".';
 
 // From the selection bar, after Face ID; signed in already (by the add), so no "Continue".
 const download = downloadVideos;
@@ -49,25 +45,24 @@ test.describe('Feature: One row per add or download', () => {
   test('Scenario: two adds from Google Drive at once each get their own row', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shelf(), folders);
     let release;
-    await test.step('Given the folder "Show" is being added', async () => {
+    await test.step('Given the 2 episodes of "Show" are being added', async () => {
       await goto(page, '#/library');
       release = google.holdReads('Show - S01E01 - First.shelfvideo');
-      await addFromDrive(page, google, 'Show');
-      await page.getByTestId('drive-choose-add').click(); // all of the folder's list
+      await addFromDrive(page, google, 'Show - S01E01 - First.shelfvideo', 'Show - S01E02 - Second.shelfvideo');
       await expect(row(page, 'Adding 1 of 2')).toHaveAttribute('data-import', 'storing');
     });
     await test.step('When I add "tiny" from Google Drive meanwhile', async () => {
       await addFromDrive(page, google, 'tiny.shelfvideo');
     });
-    await test.step('Then "tiny" has its own row, and the folder\'s row still shows its progress', async () => {
-      await expect(row(page, 'Added "tiny".')).toHaveAttribute('data-import', 'done');
+    await test.step('Then "tiny" has its own row, and the episodes\' row still shows its progress', async () => {
+      await expect(row(page, ONE)).toHaveAttribute('data-import', 'done');
       await expect(row(page, 'Adding 1 of 2')).toHaveAttribute('data-import', 'storing');
       await expect(rows(page)).toHaveCount(2);
     });
-    await test.step('And when the folder is done, its row says so', async () => {
+    await test.step('And when the episodes are added, their row says so', async () => {
       release();
-      await expect(row(page, 'Added 2 of 2 videos from "Show".')).toHaveAttribute('data-import', 'done');
-      await expect(row(page, 'Added "tiny".')).toBeVisible();
+      await expect(row(page, 'Added 2 of 2 videos from "Kids Library".')).toHaveAttribute('data-import', 'done');
+      await expect(row(page, ONE)).toBeVisible();
     });
   });
 
@@ -76,17 +71,18 @@ test.describe('Feature: One row per add or download', () => {
     let release;
     await test.step('Given "medium" is streamed and being downloaded', async () => {
       await goto(page, '#/library');
-      await addFromDrive(page, google, 'medium.shelfvideo');
-      await expect(row(page, 'Added "medium".')).toBeVisible();
+      await expect(await addFromDrive(page, google, 'medium.shelfvideo')).toHaveText(ONE);
       release = google.holdReads('medium.shelfvideo');
       await download(page, 'medium');
       await expect(row(page, 'Downloading "medium"')).toHaveAttribute('data-import', 'storing');
     });
+    let tinyRow;
     await test.step('When I add "tiny" from Google Drive meanwhile', async () => {
-      await addFromDrive(page, google, 'tiny.shelfvideo');
+      tinyRow = await addFromDrive(page, google, 'tiny.shelfvideo');
     });
     await test.step('Then "tiny" has its own row, and the download\'s row still shows its progress', async () => {
-      await expect(row(page, 'Added "tiny".')).toHaveAttribute('data-import', 'done');
+      await expect(tinyRow).toHaveText(ONE);
+      await expect(tinyRow).toHaveAttribute('data-import', 'done');
       await expect(row(page, 'Downloading "medium"')).toHaveAttribute('data-import', 'storing');
     });
     await test.step('And when the download is done, its row says so', async () => {
@@ -102,11 +98,11 @@ test.describe('Feature: One row per add or download', () => {
     await test.step('Given "tiny" was just added from Google Drive', async () => {
       await goto(page, '#/library');
       await addFromDrive(page, google, 'tiny.shelfvideo');
-      await expect(row(page, 'Added "tiny".')).toHaveAttribute('data-import', 'done');
+      await expect(row(page, ONE)).toHaveAttribute('data-import', 'done');
     });
     await test.step('When 9 seconds have passed, its row is still there', async () => {
       await page.clock.runFor(9_000);
-      await expect(row(page, 'Added "tiny".')).toBeVisible();
+      await expect(row(page, ONE)).toBeVisible();
     });
     await test.step('Then after 10 seconds it is gone', async () => {
       await page.clock.runFor(1_000);

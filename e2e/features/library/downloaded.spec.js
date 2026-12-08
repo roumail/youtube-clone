@@ -8,9 +8,9 @@
 // Play counts and plays only the ticked videos that play offline.
 // Downloading itself is in download.spec.js.
 // Google is faked at the network boundary.
-// Not @ipad, for the same reason as add-from-drive.spec.js.
+// Not @ipad, for the same reason as add-from-shelf.spec.js.
 import {
-  test, expect, goto, fixtureContainer, fakeGoogle, tapContinue, signInDue, downloadVideos, selectVideos,
+  test, expect, goto, fixtureContainer, fakeGoogle, downloadVideos, selectVideos, streamFromShelf,
 } from '../../support.js';
 
 const shared = () => ({
@@ -27,10 +27,7 @@ const folders = { Show: ['Show - S01E01 - First.shelfvideo', 'Show - S01E02 - Se
 async function streamFromDrive(page, google, ...names) {
   const rows = page.getByTestId('import-status');
   const earlier = await rows.count();
-  await google.willPick(...names);
-  const signingIn = await signInDue(page);
-  await page.getByTestId('add-from-drive-button').click();
-  if (signingIn) await tapContinue(page);
+  await streamFromShelf(page, ...names);
   await expect(rows.nth(earlier)).toHaveAttribute('data-import', /done|error/);
 }
 

@@ -363,31 +363,43 @@ export async function slowPlayer(page) {
   };
 }
 
-// Google, faked at the network boundary: the app's google.json, Google's
-// sign-in script, its Picker script and Drive's download endpoint (routed on
-// the context, so requests the service worker makes are caught too). `files` maps each file name shared with the
-// signed-in account to a local file. By default sign-in succeeds and the Picker
-// picks nothing (closed). Call before the app loads.
-// files: { name: path } shared with the account; folders: { 'A' or 'A/B': [file names] },
+// Google, faked at the network boundary: the app's google.json (the client
+// ID), Google's sign-in script and the Drive API (routed on the context, so
+// requests the service worker makes are caught too). By default sign-in
+// succeeds. Call before the app loads.
+// files: { name: path } the account can read; folders: { 'A' or 'A/B': [file names] },
 // folders on the shelf and what is in them ('A/B' is folder B inside A). The
 // shelf, "Kids Library", is the top folder the account sees (with ownsShelf,
 // a folder in the account's own My Drive); files in no folder sit directly in it.
-export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false } = {}) {
+// otherFolders: { name: [file names] }, more top folders the account sees next
+// to the shelf; noFolders: the account sees no folder at all.
+export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false, otherFolders = {}, noFolders = false } = {}) {
   const shared = Object.entries(files).map(([name, file], i) => ({ id: `drive-file-${i}`, name, file }));
-  const folderList = Object.keys(folders).map((p, i) => ({ id: `drive-folder-${i}`, path: p, name: p.split('/').pop() }));
   const myDrive = { id: 'drive-my-drive', name: 'My Drive' };
-  const shelf = { id: 'drive-shelf', name: 'Kids Library', ...(ownsShelf ? { parents: [myDrive.id] } : {}) };
+  const shelf = { id: 'drive-shelf', name: 'Kids Library', path: '', parents: ownsShelf ? [myDrive.id] : [] };
+  // Folders on the shelf, and the other top folders (whose path starts with '/').
+  const folderList = [
+    ...Object.keys(folders).map((p, i) => ({ id: `drive-folder-${i}`, path: p, name: p.split('/').pop() })),
+    ...Object.keys(otherFolders).map((name, i) => ({ id: `drive-top-${i}`, path: `/${name}`, name, parents: [] })),
+  ];
+  const tops = noFolders ? [] : [shelf, ...folderList.filter((f) => f.path.startsWith('/'))];
   const folderId = (path) => folderList.find((f) => f.path === path)?.id ?? shelf.id; // '' is the shelf
+  // The folder a folder on the shelf sits in.
+  const parentId = (f) => folderId(f.path.split('/').slice(0, -1).join('/'));
   const parentOf = new Map(shared.map((f) => [f.id, shelf.id])); // file id -> folder id
   for (const [path, names] of Object.entries(folders)) {
     for (const n of names) parentOf.set(shared.find((f) => f.name === n).id, folderId(path));
   }
-  // What Drive says of a folder (?fields=…): the shelf, My Drive ('root'), or a folder on the shelf.
+  for (const [name, names] of Object.entries(otherFolders)) {
+    for (const n of names) parentOf.set(shared.find((f) => f.name === n).id, folderId(`/${name}`));
+  }
+  const folderById = (id) => [shelf, ...folderList].find((f) => f.id === id);
+  // What Drive says of a folder (?fields=…): a top folder, My Drive ('root'), or a folder on the shelf.
   const folderInfo = (id) => {
-    if (id === shelf.id) return shelf;
     if (id === 'root' || id === myDrive.id) return myDrive;
-    const f = folderList.find((x) => x.id === id);
-    return f && { id: f.id, name: f.name, parents: [folderId(f.path.split('/').slice(0, -1).join('/'))] };
+    const f = folderById(id);
+    if (!f) return undefined;
+    return { id: f.id, name: f.name, parents: f.parents ?? [parentId(f)] };
   };
   const denied = new Set();
   const deleted = new Set(); // Drive no longer finds them (404)
@@ -397,17 +409,13 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
   let otherThanReads = 0;
   let signOuts = 0; // requests to end a sign-in (Google's revoke)
   const ranOut = new Set(); // sign-ins Google no longer accepts (401)
-  let pickedForThisProject = false; // Google remembers it across reloads
   const held = new Map(); // file name -> a promise its reads wait for
   const token = 'fake-token';
-  // As with Google: picked files become readable only by the Cloud project the
-  // Picker was opened for, given by its project number (setAppId).
-  const projectNumber = '123456789012';
   await page.addInitScript(() => {
-    window.__fakeGoogle = { signIn: 'accept', pick: [], signIns: 0 };
+    window.__fakeGoogle = { signIn: 'accept', signIns: 0 };
   });
   const context = page.context();
-  await context.route('**/google.json', (route) => route.fulfill({ json: { clientId: `${projectNumber}-fake.apps.googleusercontent.com`, apiKey: 'key1' } }));
+  await context.route('**/google.json', (route) => route.fulfill({ json: { clientId: '123456789012-fake.apps.googleusercontent.com' } }));
   await context.route('https://accounts.google.com/gsi/client', (route) => route.fulfill({
     contentType: 'text/javascript',
     body: `(${(accessToken) => {
@@ -435,67 +443,28 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
     signOuts += 1;
     return route.fulfill({ status: 200, json: {}, headers: { 'Access-Control-Allow-Origin': '*' } });
   });
-  await context.route('https://apis.google.com/js/api.js', (route) => route.fulfill({
-    contentType: 'text/javascript',
-    body: `(${(docs, topFolders) => {
-      // Any setter returns the same object, so calls chain like Google's builders.
-      const chainable = (onCall) => {
-        const self = new Proxy({}, { get: (target, key) => (key === 'then' ? undefined : (...args) => onCall(key, args) ?? self) });
-        return self;
-      };
-      window.google = window.google ?? {};
-      window.google.picker = {
-        Action: { PICKED: 'picked', CANCEL: 'cancel' },
-        Feature: { MULTISELECT_ENABLED: 'multiselect' },
-        ViewId: { DOCS: 'all' },
-        // As in Google's Picker, a folder can be selected only in a view with
-        // setSelectFolderEnabled(true); otherwise tapping it just opens it.
-        DocsView: function DocsView() {
-          return chainable((key, args) => {
-            if (key === 'setSelectFolderEnabled' && args[0]) window.__fakeGoogle.foldersSelectable = true;
-          });
-        },
-        // As in Google's Picker, only one item can be picked unless the
-        // Picker was built with enableFeature(Feature.MULTISELECT_ENABLED).
-        PickerBuilder: function PickerBuilder() {
-          let callback;
-          let multiselect = false;
-          return chainable((key, args) => {
-            if (key === 'setCallback') [callback] = args;
-            if (key === 'enableFeature' && args[0] === 'multiselect') multiselect = true;
-            if (key === 'setAppId') [window.__fakeGoogle.appId] = args;
-            if (key !== 'build') return undefined;
-            return { setVisible: (visible) => {
-              if (!visible) return;
-              const { pick: names, foldersSelectable } = window.__fakeGoogle;
-              const picked = [
-                ...docs.filter((d) => names.includes(d.name)),
-                ...(foldersSelectable ? topFolders.filter((f) => names.includes(f.name))
-                  .map((f) => ({ ...f, mimeType: 'application/vnd.google-apps.folder' })) : []),
-              ].slice(0, multiselect ? undefined : 1);
-              Promise.resolve().then(() => callback(picked.length
-                ? { action: 'picked', docs: picked }
-                : { action: 'cancel', docs: [] }));
-            } };
-          });
-        },
-      };
-      window.gapi = { load: (name, ready) => { (typeof ready === 'function' ? ready : ready.callback)(); } };
-    }})(${JSON.stringify(shared.map(({ id, name, file }) => ({ id, name, sizeBytes: String(statSync(file).size) })))}, ${JSON.stringify(folderList.filter((f) => !f.path.includes('/')).map(({ id, name }) => ({ id, name })))})`,
-  }));
-  // Listing a folder (files.list with q="'<id>' in parents"), two entries a page
-  // so that paging is used.
+  // Listing (files.list): the top folders the account sees (q with
+  // "'root' in parents or sharedWithMe"), or a folder (q="'<id>' in parents"),
+  // without what is deleted or in the trash; two entries a page so that paging is used.
   await context.route(/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\?/, async (route) => {
     const params = new URL(route.request().url()).searchParams;
-    const folder = folderList.find((f) => params.get('q').includes(`'${f.id}' in parents`));
-    if (dropped.has(folder.name)) return route.abort('connectionreset');
-    if (denied.has(folder.name)) return route.fulfill({ status: 404, json: { error: { code: 404, message: 'File not found.' } } });
-    const children = [
-      ...shared.filter((f) => parentOf.get(f.id) === folder.id)
-        .map((f) => ({ id: f.id, name: f.name, size: String(statSync(f.file).size), mimeType: 'application/octet-stream' })),
-      ...folderList.filter((f) => f.path === `${folder.path}/${f.name}`)
-        .map(({ id, name }) => ({ id, name, mimeType: 'application/vnd.google-apps.folder' })),
-    ];
+    const q = params.get('q');
+    const asFolder = ({ id, name }) => ({ id, name, mimeType: 'application/vnd.google-apps.folder' });
+    let children;
+    if (q.includes('sharedWithMe')) {
+      children = tops.filter((f) => !deleted.has(f.name)).map(asFolder);
+    } else {
+      const folder = folderById(/'([^']+)' in parents/.exec(q)[1]);
+      if (dropped.has(folder.name)) return route.abort('connectionreset');
+      if (denied.has(folder.name) || deleted.has(folder.name)) {
+        return route.fulfill({ status: 404, json: { error: { code: 404, message: 'File not found.' } } });
+      }
+      children = [
+        ...shared.filter((f) => parentOf.get(f.id) === folder.id && !deleted.has(f.name) && !trashed.has(f.name))
+          .map((f) => ({ id: f.id, name: f.name, size: String(statSync(f.file).size), mimeType: 'application/octet-stream' })),
+        ...folderList.filter((f) => !f.path.startsWith('/') && parentId(f) === folder.id).map(asFolder),
+      ];
+    }
     const start = Number(params.get('pageToken') || 0);
     const next = start + 2 < children.length ? String(start + 2) : undefined;
     return route.fulfill({ json: { files: children.slice(start, start + 2), nextPageToken: next } });
@@ -508,13 +477,15 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
     const auth = (await request.headerValue('authorization')) ?? '';
     if (ranOut.has(auth)) return route.fulfill({ status: 401, json: { error: { code: 401, message: 'Invalid Credentials' } } });
     const signedIn = auth.startsWith(`Bearer ${token}-`); // each sign-in gets its own token
-    pickedForThisProject ||= (await page.evaluate(() => window.__fakeGoogle.appId)) === projectNumber;
     const folder = !entry && signedIn && folderInfo(id);
+    if (folder && deleted.has(folder.name)) {
+      return route.fulfill({ status: 404, json: { error: { code: 404, message: `File not found: ${folder.id}.` } } });
+    }
     if (folder) return dropped.has(folder.name) ? route.abort('connectionreset') : route.fulfill({ json: folder });
     if (entry && deleted.has(entry.name)) {
       return route.fulfill({ status: 404, json: { error: { code: 404, message: `File not found: ${entry.id}.` } } });
     }
-    if (!entry || !signedIn || !pickedForThisProject || denied.has(entry.name)) {
+    if (!entry || !signedIn || denied.has(entry.name)) {
       return route.fulfill({ status: 403, json: { error: { code: 403, message: 'The user does not have sufficient permissions for this file.' } } });
     }
     if (dropped.has(entry.name)) return route.abort('connectionreset');
@@ -536,9 +507,8 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
   });
   return {
     signInWillBeCancelled: () => page.evaluate(() => { window.__fakeGoogle.signIn = 'cancel'; }),
-    willPick: (...names) => page.evaluate((n) => { window.__fakeGoogle.pick = n; }, names),
     deny: (name) => denied.add(name),
-    delete: (name) => deleted.add(name),
+    delete: (name) => deleted.add(name), // a file, or a folder by its name
     trash: (name) => trashed.add(name),
     // In Drive: rename a file, or move it into a folder on the shelf ('' is the shelf itself).
     rename: (name, newName) => { shared.find((f) => f.name === name).name = newName; },
@@ -560,6 +530,25 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false 
     requestsOtherThanReads: () => otherThanReads,
     bytesRead: (name) => (name ? served.get(name) ?? 0 : [...served.values()].reduce((a, b) => a + b, 0)),
   };
+}
+
+// "Add from Google Drive" (Face ID passes; "Continue" when a sign-in is due),
+// then in the list of the shelf's videos tick only these files, and Add.
+// Returns this add's row (rows are listed oldest first).
+export async function streamFromShelf(page, ...names) {
+  const rows = page.getByTestId('import-status');
+  const earlier = await rows.count();
+  const signingIn = await signInDue(page);
+  await page.getByTestId('add-from-drive-button').click();
+  if (signingIn) await tapContinue(page);
+  await page.getByTestId('drive-choose-toggle').click(); // Untick all
+  for (const name of names) {
+    const title = name.replace(/\.(shelfvideo|kidsvideo)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await page.getByTestId('drive-choose-item').filter({ hasText: new RegExp(`^${title}$`) })
+      .getByTestId('drive-choose-box').check();
+  }
+  await page.getByTestId('drive-choose-add').click();
+  return rows.nth(earlier);
 }
 
 // Tick videos for the selection bar (library or series screen): hold the first

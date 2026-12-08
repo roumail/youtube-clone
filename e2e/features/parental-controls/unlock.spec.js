@@ -29,7 +29,7 @@
 // Google's sign-in window when a sign-in is due (Add from Google Drive,
 // Download, playing a streamed video). Face ID takes a moment, and Safari (iPad) no longer counts the
 // tap that asked for it, so after Face ID these wait for a tap on "Continue".
-// Signed in already, Google's own picker opens inside the page: no extra tap.
+// Signed in already, the shelf's list opens inside the page: no extra tap.
 // Chromium doesn't enforce Safari's rule; the iPad is checked by hand.
 // Every test runs on a device with Face ID (e2e/support.js): Chromium's
 // virtual authenticator here, so these scenarios run in Chromium only.
@@ -229,7 +229,6 @@ test.describe('Feature: Unlocking with Face ID / Touch ID', () => {
     });
     await test.step('Given Face ID is set up, and I am not signed in to Google', async () => {
       await setUp(page);
-      await google.willPick('tiny.shelfvideo');
     });
     await test.step('When I tap "Add from Google Drive" and pass Face ID', async () => {
       await page.getByTestId('add-from-drive-button').click();
@@ -238,13 +237,13 @@ test.describe('Feature: Unlocking with Face ID / Touch ID', () => {
       await expect(continueButton(page)).toBeVisible();
       expect(await google.signIns()).toBe(0);
       await continueButton(page).click();
-      await expect(page.getByTestId('import-status').filter({ hasText: 'Added "tiny".' })).toBeVisible();
+      await expect(page.getByTestId('drive-choose')).toBeVisible();
       expect(await google.signIns()).toBe(1);
     });
     await test.step('And signed in now, adding again needs no "Continue"', async () => {
-      await google.willPick('medium.shelfvideo');
+      await page.getByTestId('drive-choose-cancel').click();
       await page.getByTestId('add-from-drive-button').click();
-      await expect(page.getByTestId('import-status').filter({ hasText: 'Added "medium".' })).toBeVisible();
+      await expect(page.getByTestId('drive-choose')).toBeVisible();
       await expect(continueButton(page)).toBeHidden();
       expect(await google.signIns()).toBe(1);
     });

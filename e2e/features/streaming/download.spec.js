@@ -7,10 +7,10 @@
 // already on the device. A download can be cancelled while it runs. Several
 // can run at once; each has its own row and Cancel (progress-rows.spec.js).
 // Google is faked at the network boundary.
-// Not @ipad, for the same reason as add-from-drive.spec.js.
+// Not @ipad, for the same reason as add-from-shelf.spec.js.
 import {
-  test, expect, goto, openVideo, startPlaying, expectPlaying, fixtureContainer, fakeGoogle,
-  freeSpace, containerSize, playerState, tapContinue, signInDue, selectVideos, downloadVideos,
+  test, expect, goto, openVideo, startPlaying, expectPlaying, fixtureContainer, fakeGoogle, freeSpace,
+  containerSize, playerState, selectVideos, downloadVideos, streamFromShelf,
 } from '../../support.js';
 
 const shared = () => ({
@@ -21,10 +21,7 @@ const shared = () => ({
 // Added from Google Drive after Face ID; the first time, the sign-in is due,
 // so "Continue" is tapped for it (unlock.spec.js).
 async function streamFromDrive(page, google, ...names) {
-  await google.willPick(...names);
-  const signingIn = await signInDue(page);
-  await page.getByTestId('add-from-drive-button').click();
-  if (signingIn) await tapContinue(page);
+  await streamFromShelf(page, ...names);
   await expect(page.getByTestId('import-status')).toHaveAttribute('data-import', /done|error/);
 }
 
