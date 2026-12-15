@@ -480,14 +480,24 @@ function watchSignIn() {
 
 // What the player loads for a streamed video: its file in Google Drive, its
 // header read first, once the sign-in started by the opening tap (if any) is done.
+// The reader reads the header again when it loads: those reads are answered
+// from the first ones (once each), not from Google Drive.
 async function streamFrom(entry, signing) {
   try {
     await signing;
     // The sign-in's check may have found this video gone (and closed it).
     if (!state.library.some((c) => c.offlineUri === entry.offlineUri)) throw new Error('gone from Google Drive');
     const source = driveSource(entry.file);
-    await readHeader(source);
-    return source;
+    const first = new Map();
+    await readHeader({ ...source, read: (start, end) => first.set(`${start}-${end}`, source.read(start, end)).get(`${start}-${end}`) });
+    return {
+      ...source,
+      read: (start, end) => {
+        const kept = first.get(`${start}-${end}`);
+        first.delete(`${start}-${end}`);
+        return kept ?? source.read(start, end);
+      },
+    };
   } catch (e) {
     if (e.notFound) await hideGoneFromDrive();
     throw Object.assign(e, {
