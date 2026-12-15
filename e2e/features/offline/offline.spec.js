@@ -48,8 +48,8 @@ test.describe('Feature: Works offline', () => {
       await page.reload();
       await page.evaluate(() => navigator.serviceWorker.ready);
     });
-    await test.step('Then only the current version\'s cache "app-v4" is left', async () => {
-      await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['app-v4']);
+    await test.step('Then only the current version\'s cache "app-v5" is left', async () => {
+      await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['app-v5']);
     });
     await test.step('And "tiny" is still in the library', async () => {
       await page.reload();

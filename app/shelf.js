@@ -10,7 +10,7 @@ import { driveInfo } from './drive.js';
 import { addStreamed } from './library.js';
 import { saveStreamed, hideStreamed } from './streamed.js';
 import { state, refreshLibrary, streamsNow } from './state.js';
-import { titleOf } from './vendor/shelfvideo-1.1.0/shelfvideo.js';
+import { titleOf } from './vendor/shelfvideo-1.1.1/shelfvideo.js';
 
 // Drive's answers for one pass, each file or folder asked once.
 function asking() {

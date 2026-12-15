@@ -1,7 +1,7 @@
 // Adding videos: files picked on the device (stored: importVideo), one or
 // several, or videos on the shelf in Google Drive to choose from (streamed:
 // addFromShelf). Also which folder is the shelf.
-import { isContainer, titleOf } from './vendor/shelfvideo-1.1.0/shelfvideo.js';
+import { isContainer, titleOf } from './vendor/shelfvideo-1.1.1/shelfvideo.js';
 import {
   listFolder, topFolders, driveInfo, driveSource,
 } from './drive.js';
