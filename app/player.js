@@ -11,6 +11,7 @@ let authorized = false; // true only between allowPlay() and the next pause/end
 let onChange;
 let closing = Promise.resolve(); // a pending closeVideo(); opening waits for it
 let loadLater = null; // a streamed video opened before signing in: loads at play
+let upNext = null; // { offlineUri, prepared }: a playlist's next video, got ready while this one plays
 
 /**
  * status: 'loading' | 'paused' | 'pin-required' | 'playing' | 'ended' | 'time-up' | 'error';
@@ -57,6 +58,14 @@ async function load(offlineUri, uriFor) {
   if (playerState.offlineUri !== offlineUri) return;
   try {
     player ??= attach(video);
+    // Got ready while the one before played (a playlist): nothing left to read
+    // first. If that fails, it is loaded the usual way, which says what went wrong.
+    const ready = upNext?.offlineUri === offlineUri ? upNext.prepared : null;
+    upNext = null;
+    if (ready) {
+      const loaded = await player.load(ready).then(() => true, () => false);
+      if (loaded || playerState.offlineUri !== offlineUri) return loaded;
+    }
     // Leaving the video meanwhile makes Shaka stop this load (it throws), so a
     // finished load is always for the video still open.
     await player.load(await uriFor());
@@ -90,13 +99,28 @@ export async function openVideo(offlineUri, exists, uriFor = async () => offline
   if (await load(offlineUri, uriFor)) set('paused');
 }
 
-/** Leaving the player: stop and unload, so nothing keeps playing. */
-export function closeVideo() {
+/**
+ * A playlist's next video, from Google Drive: the reader gets it ready now
+ * (its start and first seconds, in memory only), so it plays at once when its
+ * turn comes.
+ */
+export function prepareNext(offlineUri, source) {
+  player ??= attach(video);
+  upNext = { offlineUri, prepared: player.prepare(source) };
+}
+
+/**
+ * Leaving the player: stop and unload, so nothing keeps playing (and nothing
+ * got ready is kept). Moving on in a playlist doesn't unload: the next video
+ * replaces this one, and may have been got ready.
+ */
+export function closeVideo(movingOn = false) {
   authorized = false;
   playerState.offlineUri = null;
+  if (!movingOn) upNext = null;
   video?.pause();
   closing = (async () => {
-    if (player) await player.unload();
+    if (player && !movingOn) await player.unload();
     if (playerState.offlineUri == null) playerState.status = 'loading';
   })();
   return closing;

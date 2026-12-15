@@ -12,7 +12,7 @@ import { importVideo } from './library.js';
 import { followShelf, savedShelf } from './shelf.js';
 import {
   playerState, initPlayer, openVideo, closeVideo, requestPlay, cancelPlay, allowPlay, pause,
-  timeUp, seekTo, seekBy, playOn,
+  timeUp, seekTo, seekBy, playOn, prepareNext,
 } from './player.js';
 import {
   FEATURES, flags, setFlag, loadEnabled, start as startFeature,
@@ -497,6 +497,15 @@ async function streamFrom(entry, signing) {
   }
 }
 
+// In a playlist, the next streamed video is got ready while this one plays
+// (signed in only: getting ready never asks to sign in).
+function prepareUpNext() {
+  const list = state.playlist;
+  const nextId = list?.ids[list.index + 1];
+  const entry = state.library.find((c) => c.offlineUri === nextId);
+  if (entry && streamsNow(entry) && signedIn()) prepareNext(nextId, driveSource(entry.file));
+}
+
 // After each Google sign-in, and when Drive can't find a streamed video:
 // streamed videos follow Google Drive (shelf.js): renamed, moved, or hidden
 // when gone from it. If the open video is gone, the player closes and the
@@ -548,7 +557,7 @@ function onRouteChange() {
   state.route = parseRoute(location.hash);
   if (previous.name === 'player') {
     if (state.prompt?.purpose === 'play') state.prompt = null;
-    closeVideo().then(update);
+    closeVideo(Boolean(state.playlist?.advancing && state.route.name === 'player')).then(update);
   }
   // Leaving the player ends a playlist.
   if (state.route.name !== 'player') state.playlist = null;
@@ -568,6 +577,7 @@ function onRouteChange() {
     else opening = openVideo(id, Boolean(entry));
     opening.then(async () => {
       if (advancing && state.route.videoId === id) await playOn();
+      prepareUpNext();
       update();
     });
   }

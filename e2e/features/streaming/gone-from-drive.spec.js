@@ -13,7 +13,7 @@
 // Not @ipad, for the same reason as add-from-shelf.spec.js.
 import {
   test, expect, goto, fixtureContainer, fakeGoogle, playerState, tapContinue, downloadVideos,
-  streamFromShelf,
+  streamFromShelf, selectVideos, startPlaying,
 } from '../../support.js';
 
 const shared = () => ({
@@ -74,6 +74,26 @@ test.describe('Feature: Videos gone from Google Drive', () => {
       await expect(noLonger(page)).toHaveText(['"tiny" is no longer in Google Drive.']);
     });
     await test.step('And only "medium" is listed', async () => {
+      await expect(page.getByTestId('library-item')).toHaveText([/medium/]);
+    });
+  });
+
+  test('Scenario: in a playlist, the next video deleted from Google Drive goes back to the library when its turn comes, which says so', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given "medium" and "tiny" are streamed (signed in), and "tiny" is then deleted from Google Drive', async () => {
+      await goto(page, '#/library');
+      await streamFromDrive(page, google, 'medium.shelfvideo', 'tiny.shelfvideo');
+      google.delete('tiny.shelfvideo');
+    });
+    await test.step('When "medium" then "tiny" play as a playlist, and "medium" ends', async () => {
+      await selectVideos(page, 'medium', 'tiny');
+      await page.getByTestId('selection-play').tap();
+      await startPlaying(page);
+      await page.getByTestId('seek-bar').fill('58');
+    });
+    await test.step('Then I am back in the library, which says "tiny" is no longer in Google Drive', async () => {
+      await expect(page.getByTestId('screen-library')).toBeVisible();
+      await expect(noLonger(page)).toHaveText(['"tiny" is no longer in Google Drive.']);
       await expect(page.getByTestId('library-item')).toHaveText([/medium/]);
     });
   });

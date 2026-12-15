@@ -16,6 +16,10 @@
 // sign-in (it ran out), Face ID is followed by a tap on "Continue", which
 // opens Google's window (unlock.spec.js). Once the device account has
 // approved the app, renewing asks nothing: Google's window opens and closes.
+// In a playlist, the next streamed video is got ready while the one before
+// it plays: its start and its first seconds are read from Google Drive then,
+// kept in memory only (never stored on the device), so it plays at once when
+// its turn comes.
 // Google is faked at the network boundary (fakeGoogle in e2e/support.js).
 // Not @ipad, for the same reason as add-from-shelf.spec.js.
 import { statSync } from 'node:fs';
@@ -114,6 +118,49 @@ test.describe('Feature: Streamed videos', () => {
     });
     await test.step('Then it plays, and its video is read from Google Drive', async () => {
       await expect.poll(() => google.bytesRead('tiny.shelfvideo')).toBeGreaterThan(before);
+    });
+  });
+
+  test('Scenario: in a playlist, the next streamed video is read while the one before plays, and plays by itself when its turn comes; nothing of it is stored', async ({ page, setUp, faceId }) => {
+    const google = await fakeGoogle(page, shared());
+    const tile = (title) => page.getByTestId('library-item').filter({ hasText: title });
+    await test.step('Given "medium" and "tiny" are streamed', async () => {
+      await goto(page, '#/library');
+      await streamFromDrive(page, google, 'medium.shelfvideo', 'tiny.shelfvideo');
+    });
+    const added = google.bytesRead('tiny.shelfvideo');
+    await test.step('When I tick "medium" then "tiny", tap Play and pass Face ID', async () => {
+      await selectVideos(page, 'medium', 'tiny');
+      await page.getByTestId('selection-play').tap();
+      await startPlaying(page);
+    });
+    await test.step('Then, while "medium" plays, "tiny" is read from Google Drive', async () => {
+      await expect.poll(() => google.bytesRead('tiny.shelfvideo')).toBeGreaterThan(added);
+      await expectPlaying(page);
+      await expect(page.getByTestId('time-total')).toHaveText('01:00');
+    });
+    const uses = await faceId.uses();
+    await test.step('When "medium" ends', async () => {
+      await page.getByTestId('seek-bar').fill('58');
+    });
+    await test.step('Then "tiny" plays by itself, with no Face ID asked', async () => {
+      const id = await tile('tiny').getAttribute('data-video-id');
+      await expect.poll(() => decodeURIComponent(page.url()).endsWith(`#/player/${id}`)).toBe(true);
+      await expectPlaying(page);
+      await expect(page.getByTestId('unlock-prompt')).toBeHidden();
+      expect(await faceId.uses()).toBe(uses);
+    });
+    await test.step('And nothing of "tiny" is stored: it is not downloaded, and no cache holds anything from Google', async () => {
+      const fromGoogle = await page.evaluate(async () => {
+        const urls = [];
+        for (const name of await caches.keys()) {
+          for (const r of await (await caches.open(name)).keys()) urls.push(r.url);
+        }
+        return urls.filter((u) => !u.startsWith(location.origin));
+      });
+      expect(fromGoogle).toEqual([]);
+      await page.getByTestId('screen-player').getByTestId('back-button').click();
+      await expect(tile('tiny')).toHaveAttribute('data-downloaded', 'false');
     });
   });
 
