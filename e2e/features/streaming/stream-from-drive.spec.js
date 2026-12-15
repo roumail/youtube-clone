@@ -144,7 +144,8 @@ test.describe('Feature: Streamed videos', () => {
       await page.getByTestId('seek-bar').fill('58');
     });
     await test.step('Then "tiny" plays by itself, with no Face ID asked', async () => {
-      await expect(page.getByTestId('time-total')).toHaveText('00:03');
+      const id = await tile('tiny').getAttribute('data-video-id');
+      await expect.poll(() => decodeURIComponent(page.url()).endsWith(`#/player/${id}`)).toBe(true);
       await expectPlaying(page);
       await expect(page.getByTestId('unlock-prompt')).toBeHidden();
       expect(await faceId.uses()).toBe(uses);
