@@ -1,5 +1,5 @@
 // The player: the shelfvideo reader on our own <video>, custom controls only.
-import { attach } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
+import { attach } from './vendor/shelfvideo-1.1.0/shelfvideo.js';
 
 // Pause is free; playback only ever starts through allowPlay() (after unlocking).
 // Anything else that starts playback (script, OS media keys, browser quirks)

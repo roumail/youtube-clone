@@ -3,7 +3,7 @@
 // folders, and a byte source that reads ranges of a file with the current
 // token. Set up only when the deploy wrote google.json (the client ID);
 // otherwise "Add from Google Drive" stays hidden.
-import { isContainer } from './vendor/shelfvideo-1.0.0/shelfvideo.js';
+import { isContainer } from './vendor/shelfvideo-1.1.0/shelfvideo.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 export const FOLDER = 'application/vnd.google-apps.folder';

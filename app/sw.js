@@ -1,11 +1,11 @@
 // App service worker. Online: network first, so a
 // deploy shows up on the next open. Offline: the cached app shell. Videos are
 // not here; they live in Shaka's IndexedDB storage.
-const CACHE = 'app-v3';
+const CACHE = 'app-v4';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './library.js', './unlock.js', './player.js',
   './drive.js', './streamed.js', './shelf.js', './series.js', './features.js', './state.js', './jobs.js', './adding.js', './downloads.js', './selection.js', './features/watch-time.js', './features/time-up.js',
-  './vendor/shelfvideo-1.0.0/shelfvideo.js', './vendor/shelfvideo-1.0.0/format.json', './vendor/shelfvideo-1.0.0/shaka-player-5.3.5.compiled.js',
+  './vendor/shelfvideo-1.1.0/shelfvideo.js', './vendor/shelfvideo-1.1.0/format.json', './vendor/shelfvideo-1.1.0/shaka-player-5.3.5.compiled.js',
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
 
