@@ -1,0 +1,4 @@
+# Shaka Player's public DRM system IDs (Widevine, W3C and DASH-IF Clear Key),
+# not secrets. A shelfvideo or Shaka update moves them: update these lines with it.
+app/vendor/shelfvideo-1.1.1/shaka-player-5.3.8.compiled.js:generic-api-key:100
+app/vendor/shelfvideo-1.1.1/shaka-player-5.3.8.compiled.js:generic-api-key:1829
