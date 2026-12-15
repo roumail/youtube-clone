@@ -159,7 +159,7 @@ test.describe('Feature: Streamed videos', () => {
         return urls.filter((u) => !u.startsWith(location.origin));
       });
       expect(fromGoogle).toEqual([]);
-      await page.getByTestId('back-button').tap();
+      await page.getByTestId('screen-player').getByTestId('back-button').click();
       await expect(tile('tiny')).toHaveAttribute('data-downloaded', 'false');
     });
   });
