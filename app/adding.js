@@ -93,7 +93,7 @@ export async function openShelf(change) {
     const items = found.map((doc) => {
       const name = titleOf(doc.name);
       return { doc, name, inLibrary: titles.has(name), ticked: !titles.has(name) };
-    }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    }).sort((a, b) => a.inLibrary - b.inLibrary || a.name.localeCompare(b.name, undefined, { numeric: true }));
     state.choosing = { title: `Add from "${shelf.name}"`, from: ` from "${shelf.name}"`, items };
     update();
   } catch (e) {
@@ -125,7 +125,8 @@ export function onShelfChosen(folder) {
   resolve(folder);
 }
 
-// The list of the shelf's videos: tick, untick, then add the ticked ones.
+// The list of the shelf's videos: tick, untick, then add the ticked ones. The
+// new ones come first; those already in the library follow under a heading.
 export function renderChoosing(s) {
   $('drive-choose').hidden = !s.choosing;
   if (!s.choosing) return;
@@ -133,7 +134,7 @@ export function renderChoosing(s) {
   const fresh = items.filter((i) => !i.inLibrary);
   const ticked = fresh.filter((i) => i.ticked).length;
   $('drive-choose').querySelector('[data-role="choose-title"]').textContent = title;
-  $('drive-choose').querySelector('[data-role="choose-list"]').replaceChildren(...items.map((item) => {
+  const rows = items.map((item) => {
     const li = document.createElement('li');
     li.dataset.testid = 'drive-choose-item';
     li.dataset.state = item.inLibrary ? 'in-library' : 'new';
@@ -145,11 +146,20 @@ export function renderChoosing(s) {
     box.disabled = item.inLibrary;
     box.addEventListener('change', () => { item.ticked = box.checked; update(); });
     const name = document.createElement('span');
-    name.textContent = item.inLibrary ? `${item.name} · in the library` : item.name;
+    name.textContent = item.name;
     label.append(box, name);
     li.append(label);
     return li;
-  }));
+  });
+  const added = items.length - fresh.length;
+  if (added) {
+    const heading = document.createElement('li');
+    heading.dataset.testid = 'drive-choose-added-heading';
+    heading.className = 'choose-heading';
+    heading.textContent = `Already in the library (${added})`;
+    rows.splice(fresh.length, 0, heading);
+  }
+  $('drive-choose').querySelector('[data-role="choose-list"]').replaceChildren(...rows);
   $('drive-choose-toggle').textContent = ticked === fresh.length ? 'Untick all' : 'Tick all';
   $('drive-choose-add').textContent = `Add ${ticked}`;
   $('drive-choose-add').disabled = ticked === 0;
