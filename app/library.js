@@ -3,7 +3,7 @@
 // Google Drive, streamed.js).
 import {
   readHeader, readPoster, store, listStored, removeStored, titleOf,
-} from './vendor/shelfvideo-1.1.0/shelfvideo.js';
+} from './vendor/shelfvideo-1.1.1/shelfvideo.js';
 import { listStreamed, saveStreamed } from './streamed.js';
 import { grouped, byLibraryOrder } from './series.js';
 

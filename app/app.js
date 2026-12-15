@@ -3,7 +3,7 @@
 // and what all parts share are in state.js; adding (adding.js), downloads
 // (downloads.js), the selection bar (selection.js) and the progress rows
 // (jobs.js) have their own modules.
-import { fileSource, readHeader } from './vendor/shelfvideo-1.1.0/shelfvideo.js';
+import { fileSource, readHeader } from './vendor/shelfvideo-1.1.1/shelfvideo.js';
 import {
   initDrive, withSignIn, signedIn, signInEnds, driveSource, whenSignedIn, signOut,
 } from './drive.js';

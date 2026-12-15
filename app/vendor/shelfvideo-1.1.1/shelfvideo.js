@@ -8,7 +8,7 @@ const [format] = await Promise.all([
   fetch(here('format.json')).then((r) => r.json()),
   new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = here('shaka-player-5.3.5.compiled.js');
+    script.src = here('shaka-player-5.3.8.compiled.js');
     script.onload = resolve;
     script.onerror = () => reject(new Error('the video player could not be loaded'));
     document.head.append(script);
