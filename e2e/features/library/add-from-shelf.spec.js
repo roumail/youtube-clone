@@ -3,10 +3,11 @@
 // chosen in choose-shelf.spec.js), in it and its subfolders, in title order,
 // each with a box to tick. Google's Picker is no longer used: the app lists the
 // shelf itself, and google.json holds only the client ID.
-// All new videos start ticked; titles already in the catalogue are shown,
-// greyed out and can't be ticked. "Untick all" / "Tick all" switches every new
-// one. "Add N" adds the ticked ones as streamed, one after another (only their
-// title and poster are read); Cancel adds nothing. Other files are left out.
+// The new videos come first, all ticked; titles already in the catalogue
+// follow under "Already in the library (N)", greyed out, and can't be ticked.
+// "Untick all" / "Tick all" switches every new one. "Add N" adds the ticked
+// ones as streamed, one after another (only their title and poster are read);
+// Cancel adds nothing. Other files are left out.
 // Adding stops at the first video that fails because the Google sign-in ran
 // out or the connection to Google Drive was lost, and says so once: adding
 // again adds the rest (what was added is greyed out). Videos that can't be
@@ -96,11 +97,12 @@ test.describe('Feature: Add from the shelf', () => {
     await test.step('When I tap "Add from Google Drive", pass Face ID, tap "Continue" and sign in', async () => {
       await openShelf(page);
     });
-    await test.step('Then the 4 videos on the shelf, its folders and subfolders, are listed in title order, all ticked, and the other file is left out', async () => {
+    await test.step('Then the 4 videos on the shelf, its folders and subfolders, are listed in title order, all ticked, and the other file is left out; with none in the catalogue, there is no "Already in the library" heading', async () => {
       await expect(page.getByTestId('drive-choose-item')).toHaveText([
         /Show - S01E01 - First/, /Show - S01E02 - Second/, /Show - S01E03/, /tiny/,
       ]);
       for (const b of await page.getByTestId('drive-choose-box').all()) await expect(b).toBeChecked();
+      await expect(page.getByTestId('drive-choose-added-heading')).toHaveCount(0);
       await expect(addButton(page)).toHaveText('Add 4');
       expect(google.bytesRead()).toBe(0);
     });
@@ -193,25 +195,32 @@ test.describe('Feature: Add from the shelf', () => {
     });
   });
 
-  test('Scenario: titles already in the catalogue are listed greyed out, and only what is new is added, without reading them', async ({ page, setUp }) => {
+  test('Scenario: titles already in the catalogue are listed after the new ones, greyed out, and only what is new is added, without reading them', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, files(), folders);
-    await test.step('Given "tiny" is already in the catalogue, added from the shelf', async () => {
+    await test.step('Given "S01E01" is already in the catalogue, added from the shelf', async () => {
       await goto(page, '#/library');
       await openShelf(page);
       await page.getByTestId('drive-choose-toggle').click();
-      await box(page, 'tiny').check();
+      await box(page, 'S01E01').check();
       await addButton(page).click();
       await expect(status(page)).toHaveAttribute('data-import', 'done');
     });
     await test.step('When I tap "Add from Google Drive" again', async () => {
-      const readBefore = google.bytesRead('tiny.shelfvideo');
+      const readBefore = google.bytesRead('Show - S01E01 - First.shelfvideo');
       await openShelf(page);
-      expect(google.bytesRead('tiny.shelfvideo')).toBe(readBefore);
+      expect(google.bytesRead('Show - S01E01 - First.shelfvideo')).toBe(readBefore);
     });
-    await test.step('Then "tiny" is listed as in the library, unticked, and can\'t be ticked; the other 3 are ticked', async () => {
-      await expect(item(page, 'tiny')).toHaveAttribute('data-state', 'in-library');
-      await expect(box(page, 'tiny')).not.toBeChecked();
-      await expect(box(page, 'tiny')).toBeDisabled();
+    await test.step('Then the 3 new ones are listed first, in title order, and "S01E01" follows under "Already in the library (1)"', async () => {
+      await expect(page.getByTestId('drive-choose-item')).toHaveText([
+        /Show - S01E02 - Second/, /Show - S01E03/, /tiny/, /Show - S01E01 - First/,
+      ]);
+      await expect(page.getByTestId('drive-choose-added-heading')).toHaveText('Already in the library (1)');
+      await expect(page.locator('[data-testid="drive-choose-added-heading"] + [data-testid="drive-choose-item"]')).toContainText('S01E01');
+    });
+    await test.step('And "S01E01" is greyed out, unticked, and can\'t be ticked; "Add 3" counts the other 3', async () => {
+      await expect(item(page, 'S01E01')).toHaveAttribute('data-state', 'in-library');
+      await expect(box(page, 'S01E01')).not.toBeChecked();
+      await expect(box(page, 'S01E01')).toBeDisabled();
       await expect(addButton(page)).toHaveText('Add 3');
     });
     await test.step('And "Add 3" adds the other 3, saying the one already there was left out', async () => {
