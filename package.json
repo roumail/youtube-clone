@@ -9,8 +9,8 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
-    "eslint": "10.16.0",
+    "@playwright/test": "1.66.0",
+    "eslint": "10.17.0",
     "eslint-plugin-playwright": "2.12.2",
     "monocart-coverage-reports": "3.3.1"
   }
