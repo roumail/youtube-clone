@@ -99,7 +99,7 @@ test.describe('Feature: Videos gone from Google Drive', () => {
     });
   });
 
-  test.fixme('Scenario: playing a selection after signing in leaves out a deleted video, says so, and plays the rest', async ({ page, setUp }) => {
+  test('Scenario: playing a selection after signing in leaves out a deleted video, says so, and plays the rest', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" and "medium" are streamed, and an hour has passed', async () => {
@@ -117,7 +117,7 @@ test.describe('Feature: Videos gone from Google Drive', () => {
     });
   });
 
-  test.fixme('Scenario: playing a selection whose videos are all deleted stays in the library, which says so', async ({ page, setUp }) => {
+  test('Scenario: playing a selection whose videos are all deleted stays in the library, which says so', async ({ page, setUp }) => {
     await page.clock.install();
     const google = await fakeGoogle(page, shared());
     await test.step('Given "tiny" and "medium" are streamed, and an hour has passed', async () => {

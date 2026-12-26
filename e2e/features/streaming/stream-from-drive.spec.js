@@ -421,7 +421,7 @@ test.describe('Feature: Streamed videos', () => {
     });
   });
 
-  test.fixme('Scenario: playing a selection with a sign-in due keeps it ticked while Google\'s sign-in is open, then plays it in the order ticked', async ({ page, setUp }) => {
+  test('Scenario: playing a selection with a sign-in due keeps it ticked while Google\'s sign-in is open, then plays it in the order ticked', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" then "tiny" are ticked, and a sign-in is due', async () => {
       await tickWithSignInDue(page, google);
@@ -441,7 +441,7 @@ test.describe('Feature: Streamed videos', () => {
     });
   });
 
-  test.fixme('Scenario: closing Google\'s sign-in when playing a selection keeps it ticked and says so; Play asks again', async ({ page, setUp }) => {
+  test('Scenario: closing Google\'s sign-in when playing a selection keeps it ticked and says so; Play asks again', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" then "tiny" are ticked, and a sign-in is due', async () => {
       await tickWithSignInDue(page, google);
@@ -461,7 +461,7 @@ test.describe('Feature: Streamed videos', () => {
     });
   });
 
-  test.fixme('Scenario: a reload while Google\'s sign-in is open keeps the selection; a later reload does not', async ({ page, setUp }) => {
+  test('Scenario: a reload while Google\'s sign-in is open keeps the selection; a later reload does not', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" then "tiny" are ticked, and Play has opened Google\'s sign-in', async () => {
       await tickWithSignInDue(page, google);
@@ -481,7 +481,7 @@ test.describe('Feature: Streamed videos', () => {
     });
   });
 
-  test.fixme('Scenario: cancelling the selection while Google\'s sign-in is open plays nothing', async ({ page, setUp }) => {
+  test('Scenario: cancelling the selection while Google\'s sign-in is open plays nothing', async ({ page, setUp }) => {
     const google = await fakeGoogle(page, shared());
     await test.step('Given "medium" then "tiny" are ticked, and Play has opened Google\'s sign-in', async () => {
       await tickWithSignInDue(page, google);
