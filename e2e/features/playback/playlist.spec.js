@@ -10,7 +10,8 @@
 //
 // A playlist is an ordered list of catalogue ids (the ids in #/player/<id>).
 // It is not saved yet: it lives until the playlist ends, back is tapped, or the
-// app reloads. Saved playlists, if added later, are kept in this device's
+// app reloads. (Only while Play waits for a Google sign-in do the ticks survive a
+// reload: stream-from-drive.spec.js.) Saved playlists, if added later, are kept in this device's
 // browser storage, as that same list of ids.
 import {
   test, expect, goto, startPlaying, expectPlaying, expectNotPlaying, playerState,

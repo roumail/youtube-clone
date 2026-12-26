@@ -6,7 +6,8 @@
 // streamed video finds it gone. Nothing is checked at start-up, so no tile
 // disappears from under a finger. If the video being opened is gone, there is
 // no error: the player closes and the library says it is no longer in Google
-// Drive; the others go quietly. A downloaded video stays: it plays without
+// Drive; the others go quietly. Ticked videos found gone when Play signs in are
+// named too, and the rest of the selection plays. A downloaded video stays: it plays without
 // Drive. When Drive can't answer (no connection, any other error), nothing
 // is hidden. A hidden video can be added again (stream-from-drive.spec.js).
 // Google is faked at the network boundary (fakeGoogle in e2e/support.js).
@@ -95,6 +96,44 @@ test.describe('Feature: Videos gone from Google Drive', () => {
       await expect(page.getByTestId('screen-library')).toBeVisible();
       await expect(noLonger(page)).toHaveText(['"tiny" is no longer in Google Drive.']);
       await expect(page.getByTestId('library-item')).toHaveText([/medium/]);
+    });
+  });
+
+  test.fixme('Scenario: playing a selection after signing in leaves out a deleted video, says so, and plays the rest', async ({ page, setUp }) => {
+    await page.clock.install();
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given "tiny" and "medium" are streamed, and an hour has passed', async () => {
+      await streamBothAnHourAgo(page, google);
+    });
+    await test.step('When "tiny" is deleted from Google Drive, and I tick "tiny" then "medium" and tap Play', async () => {
+      google.delete('tiny.shelfvideo');
+      await selectVideos(page, 'tiny', 'medium');
+      await page.getByTestId('selection-play').tap();
+    });
+    await test.step('Then "medium" plays, and the library says "tiny" is no longer in Google Drive', async () => {
+      await startPlaying(page);
+      await expect(page.getByTestId('time-total')).toHaveText('01:00');
+      await expect(noLonger(page)).toHaveText(['"tiny" is no longer in Google Drive.']);
+    });
+  });
+
+  test.fixme('Scenario: playing a selection whose videos are all deleted stays in the library, which says so', async ({ page, setUp }) => {
+    await page.clock.install();
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given "tiny" and "medium" are streamed, and an hour has passed', async () => {
+      await streamBothAnHourAgo(page, google);
+    });
+    await test.step('When both are deleted from Google Drive, and I tick "tiny" and tap Play', async () => {
+      google.delete('tiny.shelfvideo');
+      google.delete('medium.shelfvideo');
+      await selectVideos(page, 'tiny');
+      await page.getByTestId('selection-play').tap();
+    });
+    await test.step('Then the library says "tiny" is no longer in Google Drive, with nothing listed or ticked', async () => {
+      await expect(noLonger(page)).toHaveText(['"tiny" is no longer in Google Drive.']);
+      await expect(page.getByTestId('screen-library')).toBeVisible();
+      await expect(page.getByTestId('library-item')).toHaveCount(0);
+      await expect(page.getByTestId('selection-bar')).toBeHidden();
     });
   });
 
