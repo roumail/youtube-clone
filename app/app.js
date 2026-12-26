@@ -26,7 +26,7 @@ import {
 } from './adding.js';
 import { downloadControls, downloadRow, downloadVideo, toDownload } from './downloads.js';
 import {
-  selectable, playSelection, onEnded, removeSelection, renderSelectionBar,
+  selectable, playSelection, restoreSelection, toggleSelected, onEnded, removeSelection, renderSelectionBar,
 } from './selection.js';
 
 function parseRoute(hash) {
@@ -509,15 +509,21 @@ function prepareUpNext() {
 // After each Google sign-in, and when Drive can't find a streamed video:
 // streamed videos follow Google Drive (shelf.js): renamed, moved, or hidden
 // when gone from it. If the open video is gone, the player closes and the
-// library says why, instead of an error.
+// library says why, instead of an error. Ticked ones are unticked, and named too.
 async function hideGoneFromDrive() {
   const hidden = await followShelf();
-  const open = hidden.find((c) => state.route.name === 'player' && c.offlineUri === state.route.videoId);
-  if (open) {
-    closeVideo();
-    location.replace(state.returnTo);
-    const message = `"${open.appMetadata.title}" is no longer in Google Drive.`;
-    endJob(startJob(message), 'done', message);
+  for (const c of hidden) {
+    const open = state.route.name === 'player' && c.offlineUri === state.route.videoId;
+    const ticked = state.selection?.includes(c.offlineUri);
+    if (open) {
+      closeVideo();
+      location.replace(state.returnTo);
+    }
+    if (ticked) toggleSelected(c.offlineUri);
+    if (open || ticked) {
+      const message = `"${c.appMetadata.title}" is no longer in Google Drive.`;
+      endJob(startJob(message), 'done', message);
+    }
   }
   update();
 }
@@ -672,6 +678,7 @@ async function boot() {
   state.setUp = unlock.isSetUp();
   if (!state.setUp) state.prompt = { purpose: 'setup', mode: await unlock.available() ? 'setup' : 'unavailable', asking: false };
   await refreshLibrary();
+  restoreSelection();
   state.route = { name: '' };
   onRouteChange();
   $('app').dataset.ready = 'true';

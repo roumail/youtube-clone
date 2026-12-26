@@ -6,7 +6,9 @@ import { removeVideo } from './library.js';
 import {
   state, $, update, go, refreshLibrary, streamsNow, onDevice, signInIfNeeded,
 } from './state.js';
+import { signIn, signedIn } from './drive.js';
 import { toDownload } from './downloads.js';
+import { startJob, endJob } from './jobs.js';
 
 // Opening a video remembers where Back should return to. A streamed video
 // renews the Google sign-in on this tap if needed, so it is ready by play.
@@ -76,15 +78,37 @@ export function selectable(li, c, from) {
 }
 
 // Unticking the last ticked video stops selecting.
-function toggleSelected(id) {
+export function toggleSelected(id) {
   const rest = state.selection.filter((x) => x !== id);
   if (rest.length === state.selection.length) rest.push(id);
   state.selection = rest.length ? rest : null;
   update();
 }
 
-export function playSelection() {
-  const ids = toPlay(state);
+// A reload while Google's window is open must not lose the ticks; any other
+// reload does (stream-from-drive.spec.js).
+const KEPT = 'kids-selection-during-sign-in';
+
+export function restoreSelection() {
+  state.selection = JSON.parse(sessionStorage.getItem(KEPT));
+  sessionStorage.removeItem(KEPT);
+}
+
+export async function playSelection() {
+  if (streamsNow(state.library.find((c) => c.offlineUri === toPlay(state)[0])) && !signedIn()) {
+    sessionStorage.setItem(KEPT, JSON.stringify(state.selection));
+    try {
+      await signIn();
+    } catch (e) {
+      const message = `Couldn't play the selection: ${e.message}. Tap Play to try again.`;
+      return endJob(startJob(message), 'error', message);
+    } finally {
+      sessionStorage.removeItem(KEPT);
+    }
+  }
+  // The sign-in takes a while: the selection may have been cancelled, or have nothing left to play.
+  const ids = state.selection ? toPlay(state) : [];
+  if (!ids.length) return;
   state.selection = null;
   state.playlist = { ids, index: 0, advancing: false };
   openFrom(state.library.find((c) => c.offlineUri === ids[0]), '#/library');

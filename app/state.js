@@ -29,7 +29,7 @@ export const state = {
   downloadedOnly: false, // the library's "Downloaded" filter (not saved)
   downloading: new Set(), // the streamed videos being downloaded (their URIs)
   // Videos ticked to play in a row (catalogue ids, in the order ticked); null
-  // while not selecting. Not saved.
+  // while not selecting. Not saved, except while Play's Google sign-in is open (selection.js).
   selection: null,
   // The playlist playing: { ids, index, advancing }; null for a video played alone.
   playlist: null,
