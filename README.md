@@ -76,7 +76,9 @@ Each video in a catalogue is either:
   series to start selecting, tap more to tick them, then Play. They play in
   the order ticked; Face ID is asked once, at the start, and each next video
   starts by itself. Pausing is free and going on needs Face ID; back ends the
-  playlist. A tap on a video still plays it alone. Playlists aren't saved yet.
+  playlist. A tap on a video still plays it alone. If Play needs a Google
+  sign-in first, the videos stay ticked until it is done, also if it is closed.
+  Playlists aren't saved yet.
 - **Removing** (behind Face ID): hold a video to start selecting, tick more,
   then **Remove**. A stored video's copy is deleted and frees the space. A
   streamed video is only taken off this device (with its download, if any); it

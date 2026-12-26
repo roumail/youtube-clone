@@ -431,9 +431,9 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false,
           requestAccessToken: () => {
             const fake = window.__fakeGoogle;
             fake.signIns += 1;
-            Promise.resolve().then(() => (fake.signIn === 'accept'
-              ? callback({ access_token: `${accessToken}-${crypto.randomUUID()}`, expires_in: 3599, scope: 'https://www.googleapis.com/auth/drive.file' })
-              : failed?.({ type: 'popup_closed' })));
+            const accept = () => callback({ access_token: `${accessToken}-${crypto.randomUUID()}`, expires_in: 3599, scope: 'https://www.googleapis.com/auth/drive.file' });
+            if (fake.signIn === 'stay open') fake.finish = accept;
+            else Promise.resolve().then(() => (fake.signIn === 'accept' ? accept() : failed?.({ type: 'popup_closed' })));
           },
         }),
       } };
@@ -507,6 +507,10 @@ export async function fakeGoogle(page, files, folders = {}, { ownsShelf = false,
   });
   return {
     signInWillBeCancelled: () => page.evaluate(() => { window.__fakeGoogle.signIn = 'cancel'; }),
+    signInWillBeAccepted: () => page.evaluate(() => { window.__fakeGoogle.signIn = 'accept'; }),
+    // Google's window stays open until finishSignIn() (or a reload, which forgets it).
+    signInWillStayOpen: () => page.evaluate(() => { window.__fakeGoogle.signIn = 'stay open'; }),
+    finishSignIn: () => page.evaluate(() => window.__fakeGoogle.finish()),
     deny: (name) => denied.add(name),
     delete: (name) => deleted.add(name), // a file, or a folder by its name
     trash: (name) => trashed.add(name),

@@ -20,6 +20,12 @@
 // it plays: its start and its first seconds are read from Google Drive then,
 // kept in memory only (never stored on the device), so it plays at once when
 // its turn comes.
+// Playing a selection whose first video streams, with a sign-in due: Play opens
+// Google's window, and the videos stay ticked until the sign-in is done; only
+// then does the player open. If the window is closed, they stay ticked and the
+// library says so. The selection is kept in this browsing session only while
+// the sign-in is open, so a reload during it doesn't lose the ticks; any other
+// reload does (playlist.spec.js).
 // Google is faked at the network boundary (fakeGoogle in e2e/support.js).
 // Not @ipad, for the same reason as add-from-shelf.spec.js.
 import { statSync } from 'node:fs';
@@ -73,6 +79,32 @@ async function closeAndOpen(page) {
 async function openSettings(page) {
   await page.getByTestId('settings-button').click();
   await expect(page.getByTestId('screen-settings')).toHaveAttribute('data-state', 'unlocked');
+}
+
+// "medium" then "tiny" are streamed and ticked in that order, with a sign-in due.
+async function tickWithSignInDue(page, google) {
+  await goto(page, '#/library');
+  await streamFromDrive(page, google, 'medium.shelfvideo', 'tiny.shelfvideo');
+  await closeAndOpen(page);
+  await selectVideos(page, 'medium', 'tiny');
+}
+
+async function expectBothTicked(page) {
+  await expect(page.getByTestId('screen-library')).toBeVisible();
+  await expect(page.getByTestId('selection-count')).toHaveText('2 selected');
+  for (const [title, place] of [['medium', '1'], ['tiny', '2']]) {
+    await expect(page.getByTestId('library-item').filter({ hasText: title }).getByTestId('selection-number')).toHaveText(place);
+  }
+}
+
+// "medium" (one minute long) plays, then "tiny" by itself.
+async function expectBothPlay(page) {
+  await startPlaying(page);
+  await expect(page.getByTestId('time-total')).toHaveText('01:00');
+  const medium = page.url();
+  await page.getByTestId('seek-bar').fill('58');
+  await expect.poll(() => page.url()).not.toBe(medium);
+  await expectPlaying(page);
 }
 
 test.describe('Feature: Streamed videos', () => {
@@ -386,6 +418,87 @@ test.describe('Feature: Streamed videos', () => {
     await test.step('Then it does not play, and says the sign-in was closed', async () => {
       await expect(playerState(page)).toHaveAttribute('data-state', 'error');
       await expect(page.getByTestId('player-error')).toHaveText('the Google sign-in was closed');
+    });
+  });
+
+  test.fixme('Scenario: playing a selection with a sign-in due keeps it ticked while Google\'s sign-in is open, then plays it in the order ticked', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given "medium" then "tiny" are ticked, and a sign-in is due', async () => {
+      await tickWithSignInDue(page, google);
+    });
+    await test.step('When I tap Play and Google\'s sign-in is open', async () => {
+      await google.signInWillStayOpen();
+      await page.getByTestId('selection-play').tap();
+      expect(await google.signIns()).toBe(1);
+    });
+    await test.step('Then the library still shows both ticked', async () => {
+      await expectBothTicked(page);
+    });
+    await test.step('And once I have signed in, "medium" plays after Face ID, then "tiny"', async () => {
+      await google.finishSignIn();
+      await expectBothPlay(page);
+      expect(await google.signIns()).toBe(1);
+    });
+  });
+
+  test.fixme('Scenario: closing Google\'s sign-in when playing a selection keeps it ticked and says so; Play asks again', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given "medium" then "tiny" are ticked, and a sign-in is due', async () => {
+      await tickWithSignInDue(page, google);
+    });
+    await test.step('When I tap Play and close Google\'s sign-in', async () => {
+      await google.signInWillBeCancelled();
+      await page.getByTestId('selection-play').tap();
+    });
+    await test.step('Then the library says so, with both still ticked', async () => {
+      await expect(page.getByTestId('import-status')).toHaveText(['Couldn\'t play the selection: the Google sign-in was closed. Tap Play to try again.']);
+      await expectBothTicked(page);
+    });
+    await test.step('And when I tap Play again and sign in, they play', async () => {
+      await google.signInWillBeAccepted();
+      await page.getByTestId('selection-play').tap();
+      await expectBothPlay(page);
+    });
+  });
+
+  test.fixme('Scenario: a reload while Google\'s sign-in is open keeps the selection; a later reload does not', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given "medium" then "tiny" are ticked, and Play has opened Google\'s sign-in', async () => {
+      await tickWithSignInDue(page, google);
+      await google.signInWillStayOpen();
+      await page.getByTestId('selection-play').tap();
+    });
+    await test.step('When the app reloads', async () => {
+      await reopen(page);
+    });
+    await test.step('Then both are still ticked, in the same order', async () => {
+      await expectBothTicked(page);
+    });
+    await test.step('And when the app reloads again, with no sign-in open, nothing is ticked', async () => {
+      await reopen(page);
+      await expect(page.getByTestId('library-item')).toHaveCount(2);
+      await expect(page.getByTestId('selection-bar')).toBeHidden();
+    });
+  });
+
+  test.fixme('Scenario: cancelling the selection while Google\'s sign-in is open plays nothing', async ({ page, setUp }) => {
+    const google = await fakeGoogle(page, shared());
+    await test.step('Given "medium" then "tiny" are ticked, and Play has opened Google\'s sign-in', async () => {
+      await tickWithSignInDue(page, google);
+      await google.signInWillStayOpen();
+      await page.getByTestId('selection-play').tap();
+    });
+    await test.step('When I cancel the selection, then finish signing in', async () => {
+      await page.getByTestId('selection-cancel').tap();
+      await google.finishSignIn();
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('kids-google-sign-in-readonly'))).not.toBeNull();
+    });
+    await test.step('Then I am still in the library, with nothing ticked', async () => {
+      await openSettings(page);
+      await expect(page.getByTestId('google-status')).toHaveText(/^Signed in to Google until /);
+      await page.getByTestId('screen-settings').getByTestId('back-button').click();
+      await expect(page.getByTestId('screen-library')).toBeVisible();
+      await expect(page.getByTestId('selection-bar')).toBeHidden();
     });
   });
 
