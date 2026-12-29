@@ -1,6 +1,6 @@
 // Feature: Controls get out of the way — while a video plays, Back, Pause and
 // the scrub bar fade out after 3 s without input; moving the mouse or tapping
-// brings them back. The watch-time clock is never hidden (owner request
+// brings them back. They stay while the scrub bar is held. The watch-time clock is never hidden (owner request
 // 2026-11-19, M12).
 import {
   test, expect, goto, openVideo, startPlaying, expectPlaying, expectNotPlaying, playerState,
@@ -72,6 +72,28 @@ test.describe('Feature: Controls hide while playing', () => {
       await expectControls(page, true);
       await expect(playerState(page)).toHaveAttribute('data-state', 'playing');
       await expectPlaying(page);
+    });
+  });
+
+  test('Scenario: while I hold the scrub bar, the controls stay visible', async ({ page }) => {
+    await test.step('Given "medium" is playing', async () => {
+      await startPlaying(page);
+    });
+    await test.step('When I press the scrub bar and hold it still for 3 seconds', async () => {
+      const box = await page.getByTestId('seek-bar').boundingBox();
+      await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.clock.fastForward(3500);
+    });
+    await test.step('Then the controls are still shown', async () => {
+      await expectControls(page, true);
+    });
+    await test.step('When I let go, and 3 seconds pass', async () => {
+      await page.mouse.up();
+      await page.clock.fastForward(3500);
+    });
+    await test.step('Then they are hidden', async () => {
+      await expectControls(page, false);
     });
   });
 
