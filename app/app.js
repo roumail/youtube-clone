@@ -396,13 +396,13 @@ function initSearch() {
 
 // Controls hide while playing: after 3 s without input,
 // Back / Pause / scrub bar fade out; any mouse movement, tap or key shows them
-// again. Never while paused or while a prompt is open. The watch-time clock is
+// again. Never while paused, while the scrub bar is held, or while a prompt is open. The watch-time clock is
 // not part of the controls and always stays.
 const HIDE_CONTROLS_AFTER_MS = 3000;
 let controlsHidden = false;
 let hideTimer = null;
 const controlsMayHide = () => state.route.name === 'player' && playerState.status === 'playing'
-  && !state.prompt && $('budget-prompt').hidden;
+  && !state.prompt && !dragging && $('budget-prompt').hidden;
 function armHideTimer() {
   if (hideTimer || controlsHidden) return;
   hideTimer = setTimeout(() => {
