@@ -1,6 +1,8 @@
 // Feature: Seek — a scrub bar (elapsed / total) and ← / → to jump 10 s.
 // The child may seek freely: seeking never starts playback, so it can't get
 // around unlocking (owner decision 2026-11-19). Built in M8.
+// While the bar is held, only the time follows it: the video jumps once, when
+// the bar is let go, so a streamed video isn't read at every point passed.
 import {
   test, expect, goto, openVideo, startPlaying, expectPlaying, expectNotPlaying, playerState,
   slowPlayer,
@@ -149,6 +151,39 @@ test.describe('Feature: Seek', () => {
     await test.step('Then it keeps playing from where I held it', async () => {
       await expectPlaying(page);
       expect(await position(page)).toBeGreaterThanOrEqual(held);
+    });
+  });
+
+  test('Scenario: dragging the scrub bar jumps once, when I let go', async ({ page }) => {
+    const bar = page.getByTestId('seek-bar');
+    let held;
+    await test.step('Given "medium" is paused at the start, and I note every jump', async () => {
+      await expect(page.getByTestId('time-total')).toHaveText('01:00');
+      await page.getByTestId('player-video').evaluate((v) => {
+        window.__jumps = 0;
+        v.addEventListener('seeking', () => { window.__jumps += 1; });
+      });
+    });
+    await test.step('When I drag the bar to the middle, step by step, and keep holding it', async () => {
+      const box = await bar.boundingBox();
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width / 10, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, y, { steps: 10 });
+      held = Number(await bar.inputValue());
+    });
+    await test.step('Then the time follows the bar, and the video has not jumped', async () => {
+      expect(held).toBeGreaterThan(20);
+      await expect(page.getByTestId('time-elapsed')).toHaveText(`00:${held}`);
+      expect(await position(page)).toBe(0);
+    });
+    await test.step('When I let go', async () => {
+      await page.mouse.up();
+    });
+    await test.step('Then the video jumps there, once, and is still paused', async () => {
+      await expect.poll(() => position(page)).toBeCloseTo(held, 0);
+      await expectNotPlaying(page);
+      expect(await page.evaluate(() => window.__jumps)).toBe(1);
     });
   });
 

@@ -444,10 +444,22 @@ function initSeek() {
   const bar = $('seek-bar');
   for (const ev of ['timeupdate', 'durationchange', 'loadedmetadata', 'seeked', 'emptied']) v.addEventListener(ev, showPosition);
   bar.addEventListener('pointerdown', () => { dragging = true; });
+  // While the bar is held only the time follows it; the video jumps once, on
+  // letting go. Jumping at every step would read a streamed video from Google
+  // Drive at every point passed, and the point let go of would wait for them all.
+  bar.addEventListener('input', () => {
+    if (!dragging) seekTo(Number(bar.value));
+    showPosition();
+  });
   // WebKit (iPad, iPhone) sends no change event when a finger taps the bar.
-  for (const ev of ['pointerup', 'pointercancel']) bar.addEventListener(ev, () => { dragging = false; showPosition(); });
-  bar.addEventListener('input', () => { seekTo(Number(bar.value)); showPosition(); });
-  bar.addEventListener('change', () => { dragging = false; seekTo(Number(bar.value)); showPosition(); update(); });
+  for (const ev of ['pointerup', 'pointercancel', 'change']) {
+    bar.addEventListener(ev, () => {
+      if (dragging) seekTo(Number(bar.value));
+      dragging = false;
+      showPosition();
+      update();
+    });
+  }
   document.addEventListener('keydown', (e) => {
     if (state.route.name !== 'player' || state.prompt || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     if (e.target instanceof HTMLInputElement && e.target !== bar) return; // typing (the budget's minutes)
