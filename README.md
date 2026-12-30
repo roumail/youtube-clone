@@ -45,8 +45,8 @@ Each video in a catalogue is either:
   [Setting up Google Drive](docs/google-drive-setup.md).
 - **Organising the shelf** is done in Google Drive (or Finder), not in the app.
   A streamed video's title is its file name, and each folder directly in the
-  shelf is a series (`Kids Library/Bluey/…` → "Bluey", subfolders included);
-  a video directly in the shelf is a video of its own. Rename or move a file
+  shelf is a series (`Kids Library/Wobble Town/…` → "Wobble Town", subfolders
+  included); a video directly in the shelf is a video of its own. Rename or move a file
   and every device follows at its next Google sign-in. `SxxEyy` in a name
   orders a series' episodes. Share the whole shelf folder with the device
   account: what is inside it is shared too.
