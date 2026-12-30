@@ -5,7 +5,7 @@
 
 /**
  * Series info in a title:
- * "Bluey - S01E03 - Keepy Uppy" -> { series: 'Bluey', season: 1, episode: 3, episodeTitle: 'Keepy Uppy' }.
+ * "Wobble Town - S01E03 - Balloon Day" -> { series: 'Wobble Town', season: 1, episode: 3, episodeTitle: 'Balloon Day' }.
  * Any other "Name - Rest" -> { series: null, prefix: 'Name', episodeTitle: 'Rest' }; it joins
  * the series Name only next to another video of that name (see grouped).
  */
